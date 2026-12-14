@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feeling Words">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131a1c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Feeling words practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{ /* layout: one narrow column, mode bar on top, one game card at a time */
+  --bg:#eef2ef; --surface:#ffffff; --ink:#1f2a2e; --muted:#5a696d; --line:#d3dcd8;
+  --accent:#2c6e72; --accent-ink:#ffffff; --mark:#b7791f; --good:#2f7d4f; --bad:#b3413a;
+  --display:"Newsreader",Georgia,serif; --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark;
+  --bg:#131a1c; --surface:#1d2629; --ink:#e7edeb; --muted:#9cabaa; --line:#33403f;
+  --accent:#74bdb8; --accent-ink:#0f1719; --mark:#e2b266; --good:#7fcb9b; --bad:#ef8f86; } }
+:root[data-theme="dark"]{ color-scheme:dark;
+  --bg:#131a1c; --surface:#1d2629; --ink:#e7edeb; --muted:#9cabaa; --line:#33403f;
+  --accent:#74bdb8; --accent-ink:#0f1719; --mark:#e2b266; --good:#7fcb9b; --bad:#ef8f86; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header h1{font:600 30px/1.15 var(--display);margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+</style>
+<header>
+  <h1>Feeling words practice</h1>
+  <p>425 words in 16 groups, 15 new ones a day. Learn them with the cards, then take the quiz.</p>
+</header>
+
+<style>
+.modes{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.modes button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500}
+.modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.filter{display:flex;flex-direction:column;gap:4px}
+.filter label{font-size:13px;color:var(--muted)}
+select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+</style>
+<nav class="modes" id="modes" aria-label="Games">
+  <button data-mode="cards" aria-pressed="true">Cards</button>
+  <button data-mode="quiz" aria-pressed="false">Quiz</button>
+  <button data-mode="match" aria-pressed="false" class="extra" hidden>Match</button>
+  <button data-mode="ladder" aria-pressed="false" class="extra" hidden>Ladder</button>
+  <button data-mode="guess" aria-pressed="false" class="extra" hidden>Guess my word</button>
+  <button data-mode="check-in" aria-pressed="false" class="extra" hidden>Check-in</button>
+  <button id="more-toggle" aria-pressed="false">More games</button>
+</nav>
+<div class="filter" id="filter-wrap">
+  <label for="group-filter">Word group</label>
+  <select id="group-filter"><option value="today">Today's 15 words</option><option value="started">Every word I have started</option><option value="all">All 425 words</option></select>
+</div>
+
+<div class="daily" id="daily">
+  <p class="status" id="daily-status">15 new words today: mostly everyday words, with a few stretch words.</p>
+  <button class="btn" id="daily-more">Add 15 more today</button>
+</div>
+
+<style>
+.daily{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.daily .status{flex:1 1 180px}
+.daily .btn{flex:0 0 auto}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.panel h2{font:600 20px/1.2 var(--display);margin:0}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.tag{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.big{font:600 34px/1.15 var(--display);margin:0;overflow-wrap:anywhere}
+.meaning{font-size:18px;margin:0}
+.example{font-size:16px;margin:0;color:var(--muted);font-style:italic}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 140px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:500;text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.flip{border:1px dashed var(--line);border-radius:14px;padding:24px 16px;min-height:170px;display:flex;flex-direction:column;gap:10px;justify-content:center;background:var(--bg);cursor:pointer;text-align:left;width:100%}
+.status{font-size:14px;color:var(--muted);margin:0;font-variant-numeric:tabular-nums}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer}
+.opt.good{border-color:var(--good);color:var(--good);font-weight:600}
+.opt.bad{border-color:var(--bad);color:var(--bad)}
+.opt.sel{border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark)}
+.opt.done{opacity:.5;border-style:dashed;cursor:default}
+.stack{display:flex;flex-direction:column;gap:8px}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.cols>div{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;cursor:pointer}
+.chip.placed{background:var(--surface);border-color:var(--accent)}
+.out{border-left:3px solid var(--accent);padding:10px 14px;background:var(--bg);border-radius:0 10px 10px 0;margin:0;font-size:17px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;color:var(--muted)}
+.piles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pile{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;background:var(--bg)}
+.pile b{font:600 22px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.pile span{font-size:13px;color:var(--muted)}
+.body{display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none!important}
+</style>
+
+<section class="panel" id="view-cards">
+  <h2>Cards</h2>
+  <button class="flip" id="card" aria-label="Flip card">
+    <span class="big" id="card-word">Tender</span>
+    <span class="hint" id="card-tap">Tap to flip</span>
+    <span class="meaning" id="card-meaning" hidden>Sore and easily hurt about a certain subject</span>
+    <span class="example" id="card-example" hidden>In a sentence: He is still tender when the subject comes up.</span>
+  </button>
+  <div class="row">
+    <button class="btn" id="card-again">Still learning</button>
+    <button class="btn primary" id="card-known">I know this one</button>
+  </div>
+  <div class="row" id="card-quiz-row" hidden><button class="btn primary" id="card-quiz">Take today's quiz</button></div>
+  <div class="piles">
+    <div class="pile"><b id="pile-learning">425</b><span>Learning</span></div>
+    <div class="pile"><b id="pile-maybe">0</b><span>Maybe</span></div>
+    <div class="pile"><b id="pile-known">0</b><span>Known</span></div>
+  </div>
+  <p class="status" id="card-status">A word moves to Known after you tap I know this one three times.</p>
+  <p class="hint">Still learning sends a word back to the Learning pile.</p>
+</section>
+
+<section class="panel" id="view-quiz" hidden>
+  <h2>Quiz</h2>
+  <div class="body" id="quiz-locked" hidden>
+    <p class="meaning" id="quiz-locked-text"></p>
+    <div class="row"><button class="btn primary" id="quiz-to-cards">Back to the cards</button></div>
+  </div>
+  <div class="body" id="quiz-body">
+  <p class="hint">Which word fits this meaning and fills the blank? The choices come from the same group, so read closely.</p>
+  <p class="meaning" id="quiz-meaning"></p>
+  <p class="example" id="quiz-example"></p>
+  <div class="stack" id="quiz-opts"></div>
+  <div class="row"><button class="btn primary" id="quiz-next">Next question</button></div>
+  <p class="status" id="quiz-status">0 right out of 0</p>
+  </div>
+</section>
+
+<section class="panel" id="view-match" hidden>
+  <h2>Match</h2>
+  <p class="hint">Tap a word, then tap its meaning.</p>
+  <div class="cols">
+    <div class="stack" id="match-words"></div>
+    <div class="stack" id="match-meanings"></div>
+  </div>
+  <div class="row"><button class="btn primary" id="match-new">New round</button></div>
+  <p class="status" id="match-status"></p>
+</section>
+
+<section class="panel" id="view-ladder" hidden>
+  <h2>Ladder</h2>
+  <p class="hint">Tap the words from mildest to strongest. Then each say where you are on the ladder today.</p>
+  <span class="tag" id="ladder-name"></span>
+  <div class="chips" id="ladder-pool"></div>
+  <p class="status">Your order</p>
+  <div class="chips" id="ladder-order"></div>
+  <div class="row">
+    <button class="btn" id="ladder-reset">Start over</button>
+    <button class="btn" id="ladder-show">Show the order</button>
+    <button class="btn primary" id="ladder-next">Next ladder</button>
+  </div>
+  <p class="status" id="ladder-status"></p>
+</section>
+
+<section class="panel" id="view-guess" hidden>
+  <h2>Guess my word</h2>
+  <p class="hint">For two people. One holds the phone and keeps the word hidden. The other guesses.</p>
+  <p class="meaning" id="guess-prompt"></p>
+  <button class="flip" id="guess-card" aria-label="Show or hide my word">
+    <span class="tag" id="guess-group">Tap to see your word</span>
+    <span class="big" id="guess-word" hidden></span>
+    <span class="meaning" id="guess-meaning" hidden></span>
+    <span class="example" id="guess-example" hidden></span>
+  </button>
+  <div class="row">
+    <button class="btn" id="guess-meaning-btn">Show meaning and example</button>
+    <button class="btn primary" id="guess-next">Next word</button>
+  </div>
+  <p class="status">Anyone can pass on a word. Just tap Next word.</p>
+</section>
+
+<section class="panel" id="view-check-in" hidden>
+  <h2>Check-in</h2>
+  <p class="hint">Build one sentence each. The listener repeats it back before answering.</p>
+  <div class="field"><label for="ci-word">The word for me right now</label><select id="ci-word"></select></div>
+  <div class="field"><label for="ci-when">It comes up when</label><input type="text" id="ci-when" placeholder="we talk about that week" autocomplete="off"></div>
+  <div class="field"><label for="ci-need">What I need</label><select id="ci-need"></select></div>
+  <p class="out" id="ci-out"></p>
+  <div class="row">
+    <button class="btn" id="ci-random">Suggest a word</button>
+    <button class="btn primary" id="ci-copy">Copy sentence</button>
+  </div>
+  <p class="status" id="ci-status"></p>
+</section>
+
+</main>
+<script>
+const RAW = [
+["Grief and loss", `Grief|Deep sadness after losing someone or something important|Her grief came back every year around the same date.
+Mourning|The time and the ways in which a person shows grief|He was still mourning long after everyone else had moved on.
+Bereaved|Having lost someone you love through death|The bereaved parents planted a tree in the garden.
+Sorrow|A deep, quiet sadness that lasts|There was sorrow in her voice when she spoke about that spring.
+Heartbroken|Overcome with sadness after a loss or a breakup|He was heartbroken when the relationship ended.
+Devastated|So shocked and sad that it is hard to function|She was devastated by the news from the doctor.
+Anguish|Severe emotional pain|He could hear the anguish in her crying.
+Despair|The feeling that nothing will ever get better|In the first weeks she sank into despair.
+Emptiness|A feeling that something important is missing inside|After the loss, an emptiness followed her through the house.
+Numb|Feeling nothing at all, usually after a shock|He went numb and could not cry at first.
+Hollow|Empty inside, as if the feeling has been taken out|Her laugh sounded hollow for months.
+Aching|Feeling a steady, dull emotional pain|He was aching to see his father one more time.
+Longing|A strong wish for someone or something you cannot have|She felt a longing for the life they had planned.
+Yearning|A deep, tender longing that does not go away|His yearning for a family never really faded.
+Heavy|Weighed down by sadness|Her heart felt heavy on the anniversary.
+Melancholy|A soft sadness with no single clear cause|A melancholy mood settled over him on rainy days.
+Wistful|Gently sad while thinking about what was or could have been|She gave a wistful smile at the old photograph.
+Bittersweet|Happy and sad at the same time|Seeing their old photos was bittersweet for him.
+Inconsolable|So sad that nothing anyone says or does helps|She was inconsolable the night it happened.
+Shattered|Feeling completely broken by what happened|He was shattered when she moved out.
+Raw|Hurting so freshly that any touch stings|Her feelings were still raw months later.
+Tender|Sore and easily hurt about a certain subject|He is still tender when the subject comes up.
+Bereft|Feeling that something precious has been taken away|She felt bereft after the loss.
+Desolate|Extremely sad and alone|He looked desolate sitting in the empty room.
+Weepy|Crying easily and often|She was weepy for days and did not know why.
+Disbelief|Being unable to accept that something really happened|He stared at the doctor in disbelief.
+Grief-stricken|Overwhelmed by grief|The grief-stricken couple barely spoke that week.
+Crushed|Feeling flattened by disappointment or loss|She was crushed when the plans fell apart.
+Downcast|Low in spirits and looking sad|He was downcast for most of the holidays.
+Remembrance|The act of keeping someone's memory alive|They lit a candle in remembrance each year.`],
+["Abandonment and loneliness", `Abandoned|Feeling left alone by someone you were counting on|She felt abandoned when he stopped answering her calls.
+Deserted|Left completely alone at a time of need|He felt deserted by his friends after the breakup.
+Forsaken|Feeling given up on by someone who should have stayed|She felt forsaken in the hardest month of her life.
+Left behind|Feeling that others have moved on without you|He felt left behind as his friends started families.
+Alone|Having no one with you, or feeling that way|She felt alone even in a crowded room.
+Lonely|Sad because you lack company or closeness|He was lonely in the apartment after she left.
+Isolated|Cut off from other people|She became isolated when she stopped seeing friends.
+Rejected|Feeling pushed away or not accepted|He felt rejected when she turned away from his hug.
+Discarded|Feeling thrown away as if you had no value|She felt discarded after the breakup.
+Unwanted|Feeling that nobody wants you around|He felt unwanted at the family dinner.
+Unseen|Feeling that nobody notices what you are going through|Her pain went unseen by the people closest to her.
+Unheard|Feeling that your words make no difference|He felt unheard every time the subject was changed.
+Invisible|Feeling as if you are not there to others|She felt invisible while everyone comforted someone else.
+Forgotten|Feeling that others no longer think of you|He felt forgotten when no one remembered the date.
+Neglected|Not given the care or attention you need|She felt neglected during the months he worked late.
+Overlooked|Not noticed or considered|His sadness was overlooked because he seemed so calm.
+Dismissed|Feeling that your concern was treated as unimportant|She felt dismissed when he said it was time to move on.
+Shut out|Kept from being close to someone or knowing their feelings|He felt shut out when she stopped talking to him.
+Excluded|Left out of a group, a plan or a decision|She felt excluded from the choice he made alone.
+Disconnected|Feeling no closeness with someone anymore|They felt disconnected even when sitting side by side.
+Distant|Emotionally far away from someone|He had become distant since the summer.
+Estranged|No longer close or in contact after once being close|She was estranged from her sister for several years.
+Unsupported|Without the help or encouragement you need|He felt unsupported through the worst of it.
+Uncared-for|Feeling that no one is looking after you|She felt uncared-for when she came home from the hospital alone.
+Unimportant|Feeling that you do not matter to someone|He felt unimportant next to her work.
+Replaceable|Feeling that someone else could easily take your place|She felt replaceable when he started dating so soon.
+Stranded|Left in a hard situation with no help|He felt stranded when she left without a word.
+Adrift|Without direction or anything to hold on to|She felt adrift in the year after the breakup.`],
+["Hurt, anger and resentment", `Hurt|In emotional pain because of what someone did or said|He was hurt by what she said in the argument.
+Wounded|Deeply hurt in a way that takes time to heal|She was wounded by his silence.
+Betrayed|Hurt because someone you trusted broke that trust|He felt betrayed when she shared his secret.
+Let down|Disappointed because someone did not do what you hoped|She felt let down when he missed the appointment.
+Disappointed|Sad because something was not as good as you hoped|He was disappointed that the talk ended in a fight.
+Resentful|Angry about unfair treatment and unable to let it go|She was resentful about doing all the work alone.
+Bitter|Angry and unhappy for a long time about something unfair|He grew bitter after years of feeling blamed.
+Angry|Having a strong feeling against someone or something that seems wrong|She was angry that he had left.
+Furious|Extremely angry|He was furious when he found out.
+Enraged|So angry that it is hard to stay in control|She was enraged by the accusation.
+Irritated|A little angry about something that keeps bothering you|He was irritated by the constant questions.
+Frustrated|Upset because you cannot change or achieve something|She was frustrated that he would not listen.
+Exasperated|Very annoyed after putting up with something for too long|He was exasperated after the third cancelled plan.
+Indignant|Angry because something feels unfair or insulting|She was indignant at being called selfish.
+Offended|Upset because someone was rude or disrespectful|He was offended by the joke about his family.
+Insulted|Hurt because someone spoke or acted as if you were worth less|She felt insulted by his tone.
+Blamed|Treated as the one who caused the problem|He felt blamed for everything that went wrong.
+Wronged|Treated unfairly by someone|She felt wronged and wanted an apology.
+Mistreated|Treated badly or unkindly|He felt mistreated in his last job.
+Disrespected|Treated without respect|She felt disrespected when he checked his phone while she was talking.
+Belittled|Made to feel small or unimportant|He felt belittled when she laughed at his worry.
+Slighted|Hurt by being ignored or treated as less important|She felt slighted when he forgot to invite her.
+Misunderstood|Feeling that others have the wrong idea about you or your feelings|He felt misunderstood whenever he went quiet.
+Defensive|Quick to protect yourself when you feel criticised|She became defensive as soon as he raised the subject.
+Hostile|Openly unfriendly and ready to argue|He turned hostile when the past came up.
+Contemptuous|Showing that you think someone deserves no respect|Her contemptuous look ended the conversation.
+Spiteful|Wanting to hurt someone because you feel hurt|He made a spiteful remark and regretted it.
+Fed up|Unable to put up with something any longer|She was fed up with having the same fight.`],
+["Fear and worry", `Afraid|Feeling fear that something bad will happen|She was afraid he would leave again.
+Anxious|Worried and tense about what might happen|He was anxious before every serious talk.
+Worried|Thinking again and again about a possible problem|She was worried the past would repeat itself.
+Nervous|Uneasy and a little shaky about something coming up|He was nervous on their first date.
+Uneasy|Slightly worried, with a sense that something is not right|She felt uneasy when he went quiet.
+Apprehensive|Worried that something unpleasant may happen|He was apprehensive about meeting her family again.
+Dread|Strong fear of something that is going to happen|She felt dread as the date came closer.
+Panicked|Suddenly so afraid that it is hard to think|He panicked when she did not come home on time.
+Terrified|Extremely afraid|She was terrified of going through another loss.
+Insecure|Not confident about yourself or your place with someone|He felt insecure whenever she mentioned her friends.
+Unsafe|Feeling that you could be hurt|She felt unsafe sharing her feelings after that fight.
+Vulnerable|Open to being hurt because you have let your guard down|He felt vulnerable after telling her the truth.
+Exposed|Feeling that private feelings are out in the open with no protection|She felt exposed when he repeated her words to others.
+Guarded|Careful not to show feelings or share too much|He stayed guarded for the first few dates.
+Wary|Careful because you expect a possible problem|She was wary of trusting him too quickly.
+Suspicious|Feeling that someone may not be telling the truth|He grew suspicious when the story changed.
+Hesitant|Slow to act because you are unsure|She was hesitant to say yes to dinner.
+Doubtful|Not sure that something is true or will work|He was doubtful that things could be different.
+Uncertain|Not knowing what will happen or what to do|She was uncertain about where they stood.
+Jealous|Afraid that someone else will take the love or attention you want|He felt jealous when she talked about her coworker.
+Clingy|Holding on to someone too tightly out of fear of losing them|She became clingy whenever he travelled.
+Jumpy|Nervous and easily startled|He was jumpy for days after the argument.
+Shaken|Upset and unsteady after something frightening|She was shaken by how fast the fight grew.
+Rattled|Thrown off balance and made nervous|He was rattled by her sudden question.
+Alarmed|Suddenly worried that something is wrong|She was alarmed by the tone of his message.
+Threatened|Feeling that something important to you is at risk|He felt threatened when her old boyfriend called.
+Reliving|Going through a painful memory as if it were happening again|She kept reliving the day at the hospital.
+On edge|Tense and unable to relax|He was on edge all evening.`],
+["Guilt, shame and regret", `Guilty|Feeling bad about something you did or did not do|He felt guilty for not being at the hospital.
+Ashamed|Feeling bad about yourself because of something you did or are|She was ashamed of how she had spoken to him.
+Regretful|Wishing you had done something differently|He was regretful about the way he left.
+Remorseful|Deeply sorry for having hurt someone|She was remorseful after seeing how much it hurt him.
+Sorry|Sad about something you did and wishing to make it better|He was sorry for the months of silence.
+Responsible|Knowing that something was yours to do or to prevent|She felt responsible for keeping everyone calm.
+At fault|Being the one who caused something bad|He believed he was at fault for the breakup.
+Self-blame|Putting all the blame on yourself|His self-blame after the accident lasted for years.
+Embarrassed|Uncomfortable because others saw something awkward about you|He was embarrassed to cry in front of her parents.
+Humiliated|Feeling deeply ashamed in front of other people|She felt humiliated when the argument happened in public.
+Inadequate|Feeling that you are not good enough|He felt inadequate as a partner during that time.
+Unworthy|Feeling that you do not deserve good things|She felt unworthy of being loved again.
+Defective|Feeling that something is wrong with you|He felt defective when he could not keep up with the others.
+Broken|Feeling damaged and unable to work as you used to|He felt broken for a long time afterwards.
+Failure|Feeling that you did not succeed at something important|He felt like a failure after losing the job.
+Self-critical|Judging yourself harshly|He is self-critical about every small mistake.
+Self-doubt|Not trusting your own abilities or decisions|Her self-doubt grew after the breakup.
+Burdened|Weighed down by something difficult to carry|He felt burdened by the secret.
+Haunted|Unable to stop thinking about something painful from the past|She was haunted by the last thing she said to him.
+Conflicted|Having two feelings that pull against each other|He felt conflicted about seeing her again.
+Torn|Unable to choose between two things you care about|She was torn between protecting herself and trying again.
+Ambivalent|Having mixed feelings, both for and against something|He was ambivalent about moving back in.
+Self-pity|Feeling very sorry for yourself|She slipped into self-pity when she was alone.
+Helpless|Unable to do anything to make a situation better|He felt helpless watching her cry.
+Powerless|Having no control over what is happening|She felt powerless in the hospital room.
+Victimized|Feeling that you were treated unfairly and harmed by others|He felt victimized by the rumours.`],
+["Body and overwhelm", `Overwhelmed|Having more feelings or tasks than you can deal with|She was overwhelmed by everything happening at once.
+Swamped|Covered by too much to handle at one time|He felt swamped by emotion in the middle of the talk.
+Exhausted|Extremely tired|She was exhausted after crying all night.
+Drained|With no energy left after something demanding|He felt drained after the long conversation.
+Depleted|Used up, with nothing left to give|She was depleted after months of caring for everyone else.
+Burnt out|Worn down by stress over a long time|He was burnt out and could not face another argument.
+Tense|Tight in the body or mind and unable to relax|Her shoulders were tense the whole evening.
+Tight-chested|Feeling pressure in the chest from stress or fear|He felt tight-chested before making the call.
+Shaky|Trembling or unsteady|She was shaky after hearing the news.
+Restless|Unable to stay still or relax|He was restless and paced the kitchen.
+Agitated|Upset and unable to calm down|She grew agitated as the argument went on.
+Frozen|Unable to move, speak or decide because of fear or shock|He stood frozen when she started to cry.
+Shut down|Having stopped talking or responding because it is too much|She shut down halfway through the conversation.
+Spaced out|Not fully present or aware of what is around you|He was spaced out during dinner.
+Detached|Not feeling involved or emotionally connected|She sounded detached, as if it had happened to someone else.
+Foggy|Unable to think clearly|His mind was foggy for weeks.
+Scattered|Unable to focus, with thoughts jumping around|She felt scattered and kept losing her keys.
+Sleepless|Unable to sleep|He spent many sleepless nights that year.
+Nauseous|Feeling sick in the stomach|She felt nauseous before the appointment.
+Breathless|Finding it hard to breathe normally|He was breathless with panic.
+Lump in the throat|A tight feeling in the throat when you are about to cry|She had a lump in her throat during the toast.
+Knot in the stomach|A tight, uneasy feeling in the stomach from worry|He had a knot in his stomach all morning.
+Wired|Tense and too alert to relax or sleep|She was wired at midnight after the argument.
+Fragile|Easily hurt or upset at the moment|He was fragile in the weeks after the funeral.
+Sensitive|Easily hurt or affected by what others say or do|She is sensitive about that subject.
+Frazzled|Tired, stressed and worn out|He was frazzled by the end of the week.`],
+["Needs", `Reassurance|Words or actions that take away a fear or doubt|She asked for reassurance that he was staying.
+Comfort|Care that makes pain or sadness easier to bear|He found comfort in her quiet company.
+Presence|Having someone there with you|Her presence in the room was enough for him.
+Patience|Willingness to wait without getting annoyed|She needed patience while she learned to trust again.
+Space|Room to be alone or to think|He asked for space after the argument.
+Time|A period long enough to heal or decide without pressure|She needed time before meeting his family again.
+Closeness|A feeling of being near and connected to someone|He missed the closeness they once had.
+Affection|Love shown through touch, words or small gestures|She wanted more affection during hard weeks.
+Kindness|Gentle and caring treatment|A little kindness from him changed her whole day.
+Acknowledgement|Someone saying that what happened to you was real and mattered|He wanted acknowledgement of his sadness too.
+Empathy|Someone understanding and sharing what you feel|She needed empathy more than advice.
+Understanding|Someone knowing why you feel the way you do|He hoped for understanding when he explained why he left.
+To be heard|To have someone listen fully without interrupting or fixing|She only wanted to be heard.
+To be believed|To have someone accept that what you say is true|He needed to be believed about how hard it was for him.
+Consistency|The same behaviour and care over time|She needed consistency before she could relax.
+Reliability|Being able to count on someone to do what they say|His reliability slowly won back her trust.
+Honesty|Telling the truth, even when it is uncomfortable|She asked for honesty about his feelings.
+Transparency|Being open so that nothing is hidden|He offered transparency about where he had been.
+Safety|Being free from harm or the fear of it|She needed safety to speak without being mocked.
+Stability|A calm, steady situation that does not keep changing|He wanted stability after years of ups and downs.
+Commitment|A promise to stay and keep trying|She was looking for commitment before going further.
+Respect|Being treated as someone whose feelings and views matter|He asked for respect during disagreements.
+Gentleness|A soft and careful way of speaking or acting|She needed gentleness when the subject came up.
+Support|Help and encouragement in a hard time|He gave her support on the anniversary.
+Inclusion|Being part of plans and decisions|She wanted inclusion in choices about their future.
+Fairness|Treatment that is equal and reasonable for both people|He asked for fairness in how they shared the blame.
+Autonomy|Freedom to make your own decisions|She valued her autonomy even while they grew closer.
+Closure|The sense that a painful chapter is finished|He was looking for closure about the way it ended.`],
+["Trust, repair and accountability", `Trust|The belief that someone is honest and will not hurt you|Her trust in him returned slowly.
+Mistrust|The feeling that someone cannot be relied on|His mistrust came from being lied to before.
+Accountability|Accepting responsibility for what you did and its effects|She wanted accountability, not explanations.
+Apology|Words that say you are sorry for something you did|His apology came late, but she accepted it.
+Amends|Actions taken to make up for a wrong|He tried to make amends by showing up every week.
+Repair|Fixing a relationship after it has been damaged|Repair took many small conversations.
+Forgiveness|Letting go of anger toward someone who hurt you|Her forgiveness did not come all at once.
+Sincerity|Truly meaning what you say|She could hear the sincerity in his voice.
+Ownership|Admitting your part in a problem|He took ownership of leaving when she needed him.
+Compromise|An agreement where each person gives up something|They reached a compromise about how often to talk.
+Reconciliation|Becoming friendly or close again after a conflict|Their reconciliation surprised both families.
+Falling-out|A serious disagreement that damages a relationship|They had a falling-out and did not speak for months.
+Grudge|Anger held against someone for a long time|He held a grudge about the way she ended things.
+Silent treatment|Refusing to speak to someone as a way of showing anger|She gave him the silent treatment for two days.
+Criticism|Pointing out what is wrong with someone or what they did|His constant criticism wore her down.
+Excuses|Reasons given to avoid blame|She was tired of excuses and wanted change.
+Withdrawal|Pulling back and becoming quiet or distant|His withdrawal left her guessing what he felt.
+Reaching out|Making contact or offering closeness first|Reaching out after so long took courage.
+Avoidance|Staying away from a difficult subject or feeling|Their avoidance of the topic made it grow.
+Bond|A strong connection between two people|The bond between them had never fully broken.
+Openness|Willingness to share your thoughts and listen to others|Her openness made it easier for him to talk.
+Cool off|To become calm again after being angry|They agreed to cool off before finishing the talk.
+Breather|A short break to rest and calm down|He asked for a breather in the middle of the argument.
+Check-in|A short conversation to see how each person is doing|They had a check-in every Sunday evening.
+Teamwork|Working together toward the same goal|Getting through the holidays took teamwork.
+Composure|Staying calm and in control of your feelings|She kept her composure during the hard conversation.
+Taking it slow|Letting a relationship grow without rushing|They were taking it slow the second time.
+Follow-through|Doing what you said you would do|His follow-through mattered more than his promises.`],
+["Hope, safety and closeness", `Hopeful|Believing that something good can happen|She felt hopeful after their first honest talk.
+Cautious|Careful and not rushing in|He was cautious about saying too much too soon.
+Optimistic|Expecting things to go well|She was optimistic about their second chance.
+Relieved|Glad that a worry or pain has ended|He was relieved when she smiled.
+Calm|Quiet inside, without worry or anger|She felt calm sitting next to him.
+Peaceful|Free from conflict and at rest|The evening felt peaceful for the first time in years.
+Grounded|Steady and clear-headed|He felt grounded after a walk.
+Safe|Not in danger of being hurt|She felt safe enough to cry in front of him.
+Secure|Confident that the relationship will last|He felt secure when she made plans for next month.
+Settled|Comfortable and no longer upset or unsure|She felt settled once they had talked it through.
+Comforted|Made to feel less sad or worried by someone's care|He was comforted by her hand on his shoulder.
+Soothed|Made calm after being upset|She was soothed by his steady voice.
+Held|Supported and cared for, in someone's arms or by their attention|He felt held when she stayed with him through it.
+Seen|Feeling that someone notices and understands the real you|She felt seen when he remembered the date.
+Heard|Feeling that someone truly listened to you|He felt heard for the first time in years.
+Understood|Feeling that someone knows what you mean and feel|She felt understood without having to explain.
+Valued|Feeling that you matter to someone|He felt valued when she asked for his opinion.
+Cherished|Loved and treated as precious|She felt cherished on her birthday.
+Loved|Feeling deeply cared for by someone|He felt loved when she waited up for him.
+Connected|Feeling close to someone and in tune with them|They felt connected during the long drive.
+Close|Sharing a warm and trusting relationship|She felt close to him again.
+Grateful|Thankful for something or someone|He was grateful for a second chance.
+Appreciated|Feeling that others notice and value what you do|She felt appreciated when he thanked her.
+Trusting|Willing to believe that someone will not hurt you|He was more trusting after months of honesty.
+Open|Willing to share your feelings and to listen|She was open about what she needed.
+Encouraged|Given hope or confidence to keep going|He felt encouraged by how the talk went.
+Healing|Slowly getting better after being hurt|She was healing, one conversation at a time.
+Resilient|Able to recover after hard times|He turned out to be more resilient than he thought.`],
+["Pregnancy loss and grieving", `Miscarriage|The loss of a pregnancy before the baby can survive outside the womb|She had a miscarriage in the third month.
+Pregnancy loss|Any loss of a baby during pregnancy|The clinic offered a support group for pregnancy loss.
+Tribute|Something said or done to honour someone who is gone|Her speech was a tribute to her grandmother.
+Anniversary|The date each year when something important happened|The anniversary of the loss is hard for both of them.
+Milestone|An important point that marks time passing|Every milestone they would have shared brought a pang.
+Empty arms|The ache of having no baby to hold after a loss|She came home from the hospital with empty arms.
+What might have been|The future you imagined that did not happen|He still thinks about what might have been.
+Unfinished|Not completed or brought to an end|The conversation about that day felt unfinished.
+Unspoken|Felt or thought but not said aloud|Their sadness stayed unspoken for years.
+Silent grief|Grief that a person keeps to themselves|His silent grief went unnoticed by the family.
+Shared grief|Grief that two or more people carry together|Their shared grief finally brought them into the same room.
+Grieving differently|Each person showing and handling grief in their own way|She cried and he worked late, and both were grieving differently.
+Delayed grief|Grief that is felt long after the loss|His delayed grief arrived two years later.
+Lingering grief|Grief that stays for a long time|Her lingering grief surprised people who thought she was over it.
+Acceptance|Coming to terms with something painful that cannot be changed|Acceptance came slowly and not in a straight line.
+Denial|Refusing to believe that something painful is true|In denial, he kept the room exactly as it was.
+Bargaining|Thinking over and over about what could have been done to change the outcome|She spent months bargaining with the past.
+Envy|Wanting what someone else has|He felt envy when his brother announced a baby.
+Reminder|Something that brings a memory back|A song on the radio was a painful reminder.
+Memorial|Something made or done to remember a person who died|They planted a rose bush as a memorial.
+Ritual|An act repeated in the same way because it has meaning|Lighting a candle became their yearly ritual.
+Keepsake|A small object kept in memory of someone|She kept the photo as a keepsake.
+Naming|Giving a name to someone or something|Naming the baby helped them grieve.
+Lost identity|No longer knowing who you are after a big change|She struggled with a lost identity after the loss.
+Body betrayal|The feeling that your own body failed you|She described the loss as a body betrayal.`],
+["Mixed and in-between feelings", `Confused|Unable to understand what is happening or what you feel|He was confused by her mixed signals.
+Lost|Not knowing what to do or where your life is going|She felt lost after the breakup.
+Stuck|Unable to move forward or change a situation|He felt stuck in the same argument.
+Unsettled|Slightly worried and unable to relax|She felt unsettled after the phone call.
+Unmoored|Without the things that used to keep you steady|He felt unmoored when he moved out.
+Disoriented|Confused about where you are or what is going on|She was disoriented in the days after the surgery.
+Bewildered|Very confused|He was bewildered by how quickly things changed.
+Shocked|Surprised and upset by something unexpected|She was shocked to hear from him after so long.
+Stunned|So surprised that you cannot react|He was stunned into silence.
+Disillusioned|Disappointed to learn something is not as good as you believed|She became disillusioned with the idea of a perfect family.
+Discouraged|Having lost confidence or hope|He was discouraged after another failed talk.
+Deflated|Suddenly less confident or cheerful|She felt deflated when he cancelled.
+Defeated|Feeling that you have lost and cannot keep trying|He sounded defeated on the phone.
+Resigned|Accepting something unpleasant because you think it cannot change|She was resigned to spending the holidays alone.
+Weary|Very tired after a long effort|He was weary of explaining himself.
+Apathetic|Not interested and not caring|She became apathetic about things she used to love.
+Indifferent|Having no strong feeling either way|He seemed indifferent to the news.
+Flat|Without energy or emotion|Her voice was flat when she answered.
+Moody|Changing quickly from one feeling to another|He was moody the whole weekend.
+Irritable|Easily annoyed|She was irritable when she had not slept.
+Touchy|Easily offended or upset|He is touchy about questions on that year.
+Nostalgic|Feeling a warm sadness about happy times in the past|She felt nostalgic looking at their first apartment.
+Pensive|Quiet and thinking deeply|He was pensive on the drive home.
+Preoccupied|Thinking about one thing so much that you notice little else|She was preoccupied with what he had said.
+Blindsided|Surprised by something bad you did not see coming|He was blindsided by the breakup.`],
+["Coping and self-kindness", `Self-kindness|Treating yourself gently instead of harshly|She practised self-kindness on the hard days.
+Self-forgiveness|Letting go of anger at yourself for a mistake|His self-forgiveness took longer than her forgiveness of him.
+Self-worth|The belief that you have value as a person|Her self-worth suffered after the breakup.
+Self-respect|Pride in yourself and refusal to be treated badly|He kept his self-respect by walking away calmly.
+Self-awareness|Knowing your own feelings, habits and reactions|Her self-awareness grew through the hard year.
+Letting it be|Allowing a feeling to exist without fighting it|He tried letting it be instead of pushing the sadness away.
+Being present|Paying attention to what is happening right now|Being present with her mattered more than finding the right words.
+Steadying|Making yourself calm and stable again|She took a steadying breath before answering.
+Journaling|Writing down thoughts and feelings regularly|Journaling helped him sort out what he felt.
+Naming a feeling|Finding the exact word for what you feel|Naming a feeling made it less frightening for her.
+Working through|Dealing with a problem or feeling until it eases|They are working through what happened last year.
+Venting|Letting out strong feelings by talking|Venting to a friend helped him calm down.
+Releasing|Letting go of a feeling you have been holding in|Crying was her way of releasing the tension.
+Resting|Stopping activity so that you can recover|Resting was the only thing she could manage that week.
+Coping|Managing to deal with something difficult|He was coping better than he expected.
+Courage|The ability to do something that frightens you|It took courage for her to call him.
+Endurance|The ability to keep going through something hard|Their endurance was tested that year.
+Perspective|A way of seeing a situation in relation to everything else|Time gave him a new perspective on the breakup.
+Fresh view|A new way of looking at an old problem|A fresh view of that night helped her stop blaming herself.
+Growth|Becoming wiser or stronger through experience|He could see her growth since they last dated.
+Meaning|The sense that an experience matters or has a purpose|She found meaning in helping other grieving parents.
+Dwelling|Thinking about something painful for too long|He kept dwelling on what he should have said.
+Expecting the worst|Assuming that the worst possible thing will happen|She was expecting the worst every time he was late.
+Spiraling|Sliding into worse and worse thoughts or feelings|He started spiraling after reading the old messages.
+Letting go|No longer holding on to something from the past|Letting go of the anger took her years.`],
+["Love and reconnection", `Fond|Having warm, affectionate feelings for someone|He is still fond of her family.
+Warm|Friendly and caring|She was warm toward him from the first hello.
+Drawn|Feeling pulled toward someone|He felt drawn to her again.
+Attracted|Feeling a romantic or physical pull toward someone|She was still attracted to him.
+Chosen|Feeling that someone picked you on purpose|He felt chosen when she asked him to stay.
+Rekindled|Brought back to life after fading|Their rekindled romance surprised their friends.
+Playful|Light, fun and teasing|She was playful with him over dinner.
+Lighthearted|Cheerful and free from worry|The afternoon at the beach was lighthearted.
+Curious|Wanting to know or learn more|He was curious about who she had become.
+Eager|Wanting very much to do something|She was eager to see him again.
+Excited|Happy and full of energy about something coming|He was excited for their weekend away.
+Butterflies|A fluttery, nervous feeling of attraction|She had butterflies before their date.
+Devoted|Loving and loyal over a long time|He was devoted to her through her recovery.
+Loyal|Staying faithful and supportive|She stayed loyal even when others criticised him.
+Dedicated|Giving steady time and effort to something|He was dedicated to making it work this time.
+Protective|Wanting to keep someone safe from harm|She felt protective of him around her family.
+Proud|Pleased about what you or someone close to you has done|He was proud of how far she had come.
+Admiring|Feeling respect and approval for someone|She gave him an admiring look.
+Moved|Feeling strong emotion, often tenderness, because of something|He was moved by her letter.
+Touched|Feeling grateful warmth because of a kind act|She was touched that he remembered.
+Content|Quietly happy and satisfied|He felt content just cooking beside her.
+Joyful|Very happy|She was joyful on the day they got back together.
+At ease|Relaxed and comfortable|He felt at ease with her again.
+Belonging|The feeling of being accepted and in the right place|She felt a sense of belonging at his table.
+Intimacy|Deep closeness, emotional or physical|Their intimacy grew as they talked more honestly.`],
+["Choices and patterns", `In control|Able to decide what happens in your own life|She felt in control once she made the decision herself.
+Strong|Able to handle difficulty|He felt strong after getting through the holidays.
+Capable|Able to do what is needed|She felt capable of handling the hard conversation.
+Choice|The act of deciding between possibilities|Staying was a choice he made every day.
+Influence|The power to affect how something turns out|She saw that she had influence over how the talk went.
+Victim mindset|The habit of seeing yourself as the one things always happen to|A victim mindset kept him from seeing his own options.
+Giving up|Stopping the effort because it seems pointless|He was close to giving up before she called.
+Blaming|Saying that a problem is someone else's fault|Blaming each other kept them stuck.
+Score-keeping|Keeping track of who did more or who hurt whom more|Their score-keeping turned every talk into a contest.
+Martyrdom|Suffering openly so that others will notice or feel guilty|His martyrdom about the chores annoyed her.
+All-or-nothing thinking|Seeing things as only perfect or ruined|All-or-nothing thinking turned one bad night into a failed relationship.
+Mind-reading|Assuming you know what someone thinks without asking|His mind-reading led him to the wrong conclusion.
+Assumption|Something believed to be true without proof|Her assumption that he did not care was mistaken.
+Interpretation|The meaning a person gives to what happened|His interpretation of her silence was that she was angry.
+My version|How one person remembers and explains what happened|Her version of the breakup was very different from his.
+Pattern|Something that happens again and again in the same way|They noticed a pattern in how their fights began.
+Habit|Something done so often that it happens without thinking|Apologising first had become his habit.
+Knee-jerk reaction|An instant response made without thinking|Her knee-jerk reaction was to walk out.
+Response|An answer or action chosen after thinking|His response this time was calm.
+Speaking up|Saying clearly what you think or need|Speaking up was hard for her at first.
+Assertive|Stating your needs clearly and respectfully|He was assertive about needing an answer.
+Passive|Letting things happen without acting or objecting|She stayed passive and hoped he would guess.
+Proactive|Acting early instead of waiting for a problem|He was proactive and booked the counselling session.
+Self-reliance|The ability to depend on yourself|Her self-reliance grew during the years apart.
+Turning point|A moment when things begin to change|That phone call was the turning point for them.`],
+["Romance and affection", `Adoring|Showing deep love and admiration|She gave him an adoring smile across the table.
+Affectionate|Showing love through touch and kind words|He is affectionate with her in small ways all day.
+Smitten|Suddenly and completely taken with someone|She was smitten from their very first conversation.
+Infatuated|Filled with a strong, sudden attraction|He was infatuated and thought about her constantly.
+Enchanted|Delighted by someone as if under a spell|She was enchanted by the way he told stories.
+Captivated|Having your full attention held by someone|He was captivated by her laugh.
+Charmed|Pleased and won over by someone's manner|She was charmed by his thoughtfulness.
+Head over heels|Completely in love|He fell head over heels for her that summer.
+Giddy|So happy and excited that you feel light-headed|She felt giddy after their phone call.
+Flirty|Playfully showing romantic interest|He was flirty with her over text all afternoon.
+Passionate|Feeling strong love or desire|They shared a passionate kiss at the door.
+Desire|A strong wanting to be close to someone|He felt desire the moment she walked in.
+Wanted|Feeling that someone truly wishes to have you near|She felt wanted when he asked her to stay longer.
+Adored|Loved deeply and openly|He felt adored when she looked at him that way.
+Treasured|Valued as something rare and important|She felt treasured when he kept her old letters.
+Lovestruck|So in love that it is hard to think of anything else|He walked around lovestruck for weeks.
+Enamored|Filled with love and fascination for someone|She was enamored of his kindness.
+Romantic|Showing love in thoughtful or tender ways|He planned a romantic dinner on the roof.
+Sentimental|Moved by tender memories and feelings|She gets sentimental about their first photo together.
+Doting|Showing a lot of loving attention|He was doting when she was sick.
+Missed|Feeling that someone longed for you while you were apart|She felt missed when he ran to the door.
+Sweet|Kind, gentle and thoughtful|It was sweet of him to bring her coffee.
+Cozy|Warm, comfortable and close|They spent a cozy evening on the couch.
+Glowing|Visibly happy and full of warmth|She was glowing after their weekend together.
+Spark|A feeling of excitement and attraction between two people|They both felt the spark come back.`],
+["Joy and togetherness", `Happy|Feeling pleasure and gladness|He was happy just walking beside her.
+Delighted|Very pleased|She was delighted by the surprise visit.
+Thrilled|Extremely happy and excited|He was thrilled when she said yes.
+Elated|Filled with great joy|She was elated after their conversation.
+Blissful|Perfectly happy and at peace|They spent a blissful morning doing nothing.
+Cheerful|Bright and in good spirits|He was cheerful the whole day.
+Radiant|Shining with happiness|She looked radiant at the party.
+Carefree|Free from worries|They felt carefree on the road trip.
+Amused|Finding something funny or entertaining|He was amused by her impression of him.
+Silly|Playful in a light, goofy way|They got silly dancing in the kitchen.
+Lucky|Feeling fortunate to have someone or something|She feels lucky to have him in her life.
+Blessed|Feeling grateful for something good in your life|He felt blessed to wake up next to her.
+Thankful|Glad and appreciative|She was thankful for his patience.
+Inspired|Filled with the wish to do or be something better|He felt inspired by her courage.
+Supported|Feeling that someone is on your side and helping you|She felt supported when he came to the appointment.
+Accepted|Feeling welcomed as you are, without needing to change|He felt accepted by her family.
+Welcome|Feeling that others are glad you are there|She felt welcome in his home.
+Respected|Feeling that your views and limits are taken seriously|He felt respected when she asked before deciding.
+Trusted|Feeling that someone relies on you and believes you|She felt trusted when he gave her his keys.
+Comfortable|Relaxed and able to be yourself|He is comfortable being quiet around her.
+United|Joined together and on the same side|They felt united in facing the problem.
+In sync|Thinking and moving in the same way without effort|They were in sync all evening.
+Companionship|The comfort of having someone to share life with|She missed the companionship of their mornings.
+Togetherness|A warm feeling of being close as a pair or group|The holidays gave them a sense of togetherness.
+At home|Feeling that you belong and can relax|He feels at home whenever she is near.`]
+];
+const LADDERS = [
+ ['Sadness', ['Wistful','Melancholy','Sorrow','Heartbroken','Devastated']],
+ ['Fear', ['Uneasy','Worried','Anxious','Panicked','Terrified']],
+ ['Anger', ['Irritated','Frustrated','Angry','Furious','Enraged']],
+ ['Loneliness', ['Distant','Disconnected','Lonely','Isolated','Abandoned']],
+ ['Tiredness', ['Weary','Drained','Exhausted','Depleted','Burnt out']],
+ ['Opening up', ['Guarded','Cautious','Open','Trusting','Secure']],
+ ['Being valued', ['Overlooked','Seen','Appreciated','Valued','Cherished']],
+ ['Self-blame', ['Regretful','Guilty','Ashamed','Unworthy','Broken']]
+];
+const PROMPTS = [
+ 'Describe a time you felt this, without saying the word.',
+ 'Say where you feel this in your body, without saying the word.',
+ 'Say what helps when you feel this, without saying the word.',
+ 'Describe what this looks like from the outside, without saying the word.'
+];
+const GROUPS = RAW.map(([name, txt], i) => ({name, words: txt.trim().split('\n').map(l => { const [w, m, s] = l.split('|'); return {w, m, s, g: i}; })}));
+const ALL = GROUPS.flatMap(g => g.words);
+const NEEDS = 6;
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, not) => { if (a.length < 2) return a[0]; let x; do { x = a[Math.floor(Math.random() * a.length)]; } while (x === not); return x; };
+
+let streak = {};
+try { const s = localStorage.getItem('fw-streak'); if (s) streak = JSON.parse(s); else JSON.parse(localStorage.getItem('fw-known') || '[]').forEach(w => { streak[w] = 1; }); } catch (e) {}
+const saveKnown = () => { try { localStorage.setItem('fw-streak', JSON.stringify(streak)); } catch (e) {} };
+const lvl = x => streak[x.w] || 0;
+
+const filterEl = $('group-filter');
+GROUPS.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = g.name + ' (' + g.words.length + ')'; filterEl.appendChild(o); });
+const BYW = new Map(ALL.map(x => [x.w, x]));
+const SKIP_DAILY = 'Pregnancy loss and grieving';
+const ORDER = (() => { const gs = GROUPS.filter(g => g.name !== SKIP_DAILY), o = []; const max = Math.max(...gs.map(g => g.words.length)); for (let i = 0; i < max; i++) gs.forEach(g => { if (g.words[i]) o.push(g.words[i]); }); return o; })();
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let daily = { date: '', day: 0, words: [], seen: [] };
+try { const s = localStorage.getItem('fw-daily'); if (s) daily = Object.assign(daily, JSON.parse(s)); } catch (e) {}
+const saveDaily = () => { try { localStorage.setItem('fw-daily', JSON.stringify(daily)); } catch (e) {} };
+const LV_S = new Set(`Bereaved|Melancholy|Wistful|Inconsolable|Bereft|Desolate|Remembrance|Forsaken|Estranged|Adrift|Exasperated|Indignant|Slighted|Contemptuous|Apprehensive|Wary|Remorseful|Ambivalent|Victimized|Transparency|Autonomy|Accountability|Amends|Reconciliation|Composure|Cherished|Resilient|Unmoored|Disillusioned|Apathetic|Pensive|Endurance|Rekindled|Martyrdom|Proactive|Enchanted|Enamored|Doting|Elated|Radiant`.split('|')), LV_F = new Set(`Mourning|Longing|Hollow|Tender|Bittersweet|Weepy|Disbelief|Anguish|Downcast|Yearning|Grief-stricken|Isolated|Discarded|Unseen|Neglected|Overlooked|Dismissed|Excluded|Disconnected|Unsupported|Replaceable|Stranded|Deserted|Uncared-for|Wounded|Resentful|Enraged|Irritated|Wronged|Mistreated|Belittled|Defensive|Hostile|Spiteful|Uneasy|Dread|Vulnerable|Exposed|Guarded|Suspicious|Hesitant|Doubtful|Clingy|Jumpy|Rattled|Alarmed|Threatened|Reliving|Regretful|Self-blame|Humiliated|Inadequate|Unworthy|Self-critical|Self-doubt|Burdened|Haunted|Conflicted|Self-pity|Defective|Swamped|Depleted|Agitated|Detached|Scattered|Breathless|Lump in the throat|Knot in the stomach|Wired|Frazzled|Tight-chested|Reassurance|Presence|Acknowledgement|Empathy|Consistency|Reliability|Stability|Gentleness|Fairness|Closure|Inclusion|Mistrust|Repair|Ownership|Falling-out|Withdrawal|Avoidance|Openness|Breather|Check-in|Follow-through|Sincerity|Cautious|Optimistic|Grounded|Secure|Settled|Comforted|Soothed|Held|Valued|Trusting|Encouraged|Unsettled|Disoriented|Bewildered|Deflated|Weary|Irritable|Touchy|Nostalgic|Preoccupied|Blindsided|Indifferent|Resigned|Self-kindness|Self-forgiveness|Self-awareness|Steadying|Releasing|Perspective|Fresh view|Meaning|Spiraling|Fond|Drawn|Lighthearted|Eager|Devoted|Dedicated|Admiring|Content|Belonging|Intimacy|Influence|Victim mindset|Score-keeping|All-or-nothing thinking|Mind-reading|Knee-jerk reaction|Assertive|Passive|Self-reliance|Interpretation|Adoring|Smitten|Charmed|Treasured|Sentimental|Glowing|Captivated|Lovestruck|Infatuated|Delighted|Blissful|United|In sync|Togetherness|Companionship`.split('|'));
+const level = x => LV_S.has(x.w) ? 2 : LV_F.has(x.w) ? 1 : 0;
+const TONE = [0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 2, 2, 1, 2, 1, 1];
+function pickNew(n, day) {
+  const seen = new Set(daily.seen), cand = ORDER.filter(x => !seen.has(x.w)), out = [];
+  const tot = Math.max(1, cand.length), share = (fn, k) => n * cand.filter(x => fn(x) === k).length / tot;
+  const tq = [0, 1, 2].map(k => share(x => TONE[x.g], k)), lq = day <= 4 ? [n * 0.6, n * 0.4, 0] : [0, 1, 2].map(k => share(level, k)), used = {};
+  while (out.length < n && cand.length) {
+    let best = 0, bs = -1e9;
+    cand.forEach((x, i) => { const l = level(x); const s = (tq[TONE[x.g]] > 0.5 ? 2 : 0) + (lq[l] > 0.5 ? 2 : day <= 4 && l === 2 ? -4 : 0) - (used[x.g] || 0) * 0.6 - i * 0.0001; if (s > bs) { bs = s; best = i; } });
+    const x = cand.splice(best, 1)[0]; tq[TONE[x.g]]--; lq[level(x)]--; used[x.g] = (used[x.g] || 0) + 1; out.push(x);
+  }
+  out.sort((a, b) => level(a) - level(b));
+  const wi = out.map(x => TONE[x.g] === 1 && level(x) === 0).lastIndexOf(true); if (wi >= 0) out.push(out.splice(wi, 1)[0]);
+  return out.map(x => x.w);
+}
+const backlog = except => daily.seen.filter(w => BYW.has(w) && (streak[w] || 0) < 3 && !except.includes(w));
+function ensureToday() { if (daily.date === todayStr()) return; const carry = backlog([]).slice(0, 15); daily.day += 1; const add = pickNew(15 - carry.length, daily.day); daily.date = todayStr(); daily.carried = carry.length; daily.words = carry.concat(add); daily.seen = daily.seen.concat(add); saveDaily(); }
+function drawDaily(mode) {
+  const on = filterEl.value === 'today' && mode !== 'ladder'; $('daily').hidden = !on; if (!on) return;
+  ensureToday(); const left = backlog(daily.words).length + ORDER.length - daily.seen.length;
+  $('daily-status').textContent = 'Day ' + daily.day + ': ' + daily.words.length + ' words today' + (daily.carried ? ', ' + daily.carried + ' carried over' : '') + '. ' + daily.seen.length + ' of ' + ORDER.length + ' started.';
+  $('daily-more').disabled = left === 0; $('daily-more').textContent = left === 0 ? 'No new words left' : 'Add ' + Math.min(15, left) + ' more today';
+}
+const pool = () => { const v = filterEl.value; if (v === 'today' || v === 'started') { ensureToday(); const t = (v === 'today' ? daily.words : daily.seen).map(w => BYW.get(w)).filter(Boolean); return t.length ? t : ALL; } return v === 'all' ? ALL : GROUPS[+v].words; };
+
+/* Cards */
+let card = null, flipped = false;
+function drawCard() {
+  $('card-word').textContent = card.w;
+  $('card-meaning').textContent = card.m;
+  $('card-meaning').hidden = !flipped; $('card-tap').hidden = flipped; $('card-tap').textContent = level(card) === 2 ? 'Stretch word. Tap to flip' : 'Tap to flip';
+  $('card-example').textContent = 'In a sentence: ' + card.s; $('card-example').hidden = !flipped;
+  const p = pool(), a = p.filter(x => lvl(x) > 0 && lvl(x) < 3).length, k = p.filter(x => lvl(x) >= 3).length;
+  $('pile-learning').textContent = p.length - a - k; $('pile-maybe').textContent = a; $('pile-known').textContent = k;
+  const ready = filterEl.value === 'today' && todayLearned(); $('card-quiz-row').hidden = !ready;
+  $('card-status').textContent = ready ? 'All of today\'s words are in your Known pile. The quiz is ready.' : lvl(card) >= 3 ? 'This word is in your Known pile.' : lvl(card) > 0 ? 'This word is in your Maybe pile: ' + lvl(card) + ' of 3 toward Known.' : 'This word is in your Learning pile.';
+}
+function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
+$('card').onclick = () => { flipped = !flipped; drawCard(); };
+$('card-known').onclick = () => { streak[card.w] = Math.min(3, lvl(card) + 1); saveKnown(); nextCard(); };
+$('card-quiz').onclick = () => { location.hash = 'quiz'; };
+$('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); };
+
+/* Quiz */
+let q = null, right = 0, total = 0, answered = false, queue = [], quizDone = false;
+const todayLearned = () => { ensureToday(); return daily.words.length > 0 && daily.words.every(w => (streak[w] || 0) >= 3); };
+function startQuiz() {
+  const locked = filterEl.value === 'today' && !todayLearned();
+  $('quiz-locked').hidden = !locked; $('quiz-body').hidden = locked;
+  if (locked) { const k = daily.words.filter(w => (streak[w] || 0) >= 3).length; $('quiz-locked-text').textContent = 'The quiz opens when all of today\'s words are in your Known pile. So far: ' + k + ' of ' + daily.words.length + '. Any word not learned today rolls into your next 15.'; return; }
+  right = 0; total = 0; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
+}
+function newQuestion() {
+  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; return; }
+  quizDone = false; $('quiz-next').textContent = 'Next question'; q = queue.pop(); answered = false;
+  const others = shuffle(GROUPS[q.g].words.filter(x => x !== q)).slice(0, 3);
+  $('quiz-meaning').textContent = q.m; const re = new RegExp(q.w.replace(/[^a-zA-Z ]/g, '.'), 'i'); $('quiz-example').textContent = re.test(q.s) ? 'In a sentence: ' + q.s.replace(re, '_____') : '';
+  const box = $('quiz-opts'); box.textContent = '';
+  shuffle([q, ...others]).forEach(o => {
+    const b = document.createElement('button'); b.className = 'opt'; b.textContent = o.w;
+    b.onclick = () => {
+      if (answered) return; answered = true; total++;
+      if (o === q) { right++; b.classList.add('good'); }
+      else { b.classList.add('bad'); [...box.children].find(c => c.textContent === q.w).classList.add('good'); if (filterEl.value === 'today') { delete streak[q.w]; saveKnown(); } }
+      $('quiz-status').textContent = right + ' right out of ' + total;
+      $('quiz-example').textContent = 'In a sentence: ' + q.s;
+    };
+    box.appendChild(b);
+  });
+}
+$('quiz-next').onclick = () => quizDone ? startQuiz() : newQuestion();
+$('quiz-to-cards').onclick = () => { location.hash = 'cards'; };
+
+/* Match */
+let mSel = null, mLeft = 0;
+function newMatch() {
+  const five = shuffle(pool()).slice(0, 5); mSel = null; mLeft = five.length;
+  const wBox = $('match-words'), mBox = $('match-meanings'); wBox.textContent = ''; mBox.textContent = '';
+  $('match-status').textContent = 'Pairs left: ' + mLeft;
+  five.forEach(x => {
+    const b = document.createElement('button'); b.className = 'opt'; b.textContent = x.w;
+    b.onclick = () => { if (b.classList.contains('done')) return; [...wBox.children].forEach(c => c.classList.remove('sel')); b.classList.add('sel'); mSel = {x, b}; };
+    wBox.appendChild(b);
+  });
+  shuffle(five).forEach(x => {
+    const b = document.createElement('button'); b.className = 'opt'; b.textContent = x.m;
+    b.onclick = () => {
+      if (b.classList.contains('done') || !mSel) return;
+      if (mSel.x === x) { b.classList.add('done'); mSel.b.classList.remove('sel'); mSel.b.classList.add('done'); mSel = null; mLeft--; $('match-status').textContent = x.w + ' in a sentence: ' + x.s + (mLeft ? ' Pairs left: ' + mLeft + '.' : ' All matched.'); }
+      else { b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 600); $('match-status').textContent = 'Not that one. Try another meaning.'; }
+    };
+    mBox.appendChild(b);
+  });
+}
+$('match-new').onclick = newMatch;
+
+/* Ladder */
+let lad = -1, order = [];
+function drawLadder() {
+  const [name, steps] = LADDERS[lad];
+  $('ladder-name').textContent = name + ' ladder';
+  const poolBox = $('ladder-pool'), ordBox = $('ladder-order'); ordBox.textContent = '';
+  if (!poolBox.dataset.l || +poolBox.dataset.l !== lad || order.length === 0) {
+    poolBox.textContent = ''; poolBox.dataset.l = lad;
+    shuffle(steps).forEach(w => { const c = document.createElement('button'); c.className = 'chip'; c.textContent = w; c.onclick = () => { if (order.includes(w)) return; order.push(w); c.hidden = true; drawLadder(); }; poolBox.appendChild(c); });
+  }
+  order.forEach((w, i) => { const c = document.createElement('span'); c.className = 'chip placed'; c.textContent = (i + 1) + '. ' + w; ordBox.appendChild(c); });
+  if (order.length < steps.length) $('ladder-status').textContent = 'Mildest first.';
+  else if (order.every((w, i) => w === steps[i])) $('ladder-status').textContent = 'That is the order. Where is each of you on this ladder today?';
+  else $('ladder-status').textContent = 'Close. ' + order.filter((w, i) => w === steps[i]).length + ' of ' + steps.length + ' are in the right place. Start over or show the order.';
+}
+function nextLadder() { lad = (lad + 1) % LADDERS.length; order = []; drawLadder(); }
+$('ladder-reset').onclick = () => { order = []; drawLadder(); };
+$('ladder-show').onclick = () => { order = LADDERS[lad][1].slice(); [...$('ladder-pool').children].forEach(c => c.hidden = true); drawLadder(); };
+$('ladder-next').onclick = nextLadder;
+
+/* Guess my word */
+let gw = null, gShown = false, gMeaning = false;
+function drawGuess() {
+  $('guess-group').textContent = gShown ? 'Tap to hide' : 'Tap to see your word';
+  $('guess-word').textContent = gw.w; $('guess-word').hidden = !gShown;
+  $('guess-meaning').textContent = gw.m; $('guess-meaning').hidden = !(gShown && gMeaning);
+  $('guess-example').textContent = 'In a sentence: ' + gw.s; $('guess-example').hidden = !(gShown && gMeaning);
+}
+function nextGuess() { gw = pick(pool(), gw); gShown = false; gMeaning = false; $('guess-prompt').textContent = pick(PROMPTS); drawGuess(); }
+$('guess-card').onclick = () => { gShown = !gShown; drawGuess(); };
+$('guess-meaning-btn').onclick = () => { gShown = true; gMeaning = true; drawGuess(); };
+$('guess-next').onclick = nextGuess;
+
+/* Check-in */
+const ciWord = $('ci-word'), ciNeed = $('ci-need');
+GROUPS.forEach((g, i) => { if (i === NEEDS) return; const og = document.createElement('optgroup'); og.label = g.name; g.words.forEach(x => { const o = document.createElement('option'); o.textContent = x.w; og.appendChild(o); }); ciWord.appendChild(og); });
+GROUPS[NEEDS].words.forEach(x => { const o = document.createElement('option'); o.textContent = x.w; ciNeed.appendChild(o); });
+function sentence() {
+  const when = $('ci-when').value.trim().replace(/[.!?]+$/, '');
+  return 'The word for me right now is "' + ciWord.value.toLowerCase() + '". It comes up when ' + (when || '...') + '. What I need is ' + ciNeed.value.toLowerCase() + '.';
+}
+function drawCheckIn() { $('ci-out').textContent = sentence(); $('ci-status').textContent = ''; }
+ciWord.onchange = ciNeed.onchange = drawCheckIn; $('ci-when').oninput = drawCheckIn;
+$('ci-random').onclick = () => { const p = pool().filter(x => x.g !== NEEDS); ciWord.value = pick(p.length ? p : ALL.filter(x => x.g !== NEEDS)).w; drawCheckIn(); };
+$('ci-copy').onclick = () => { try { navigator.clipboard.writeText(sentence()).then(() => { $('ci-status').textContent = 'Copied.'; }, () => { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; }); } catch (e) { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; } };
+
+/* Modes */
+const MODES = ['cards', 'quiz', 'match', 'ladder', 'guess', 'check-in'];
+const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
+function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
+const START = { cards: nextCard, quiz: startQuiz, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
+function show(mode) {
+  if (!MODES.includes(mode)) mode = 'cards';
+  MODES.forEach(m => { $('view-' + m).hidden = m !== mode; });
+  [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  if (EXTRA.includes(mode)) showExtras(true);
+  $('filter-wrap').hidden = mode === 'ladder';
+  drawDaily(mode);
+  START[mode]();
+}
+const current = () => (location.hash || '#cards').slice(1);
+$('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'more-toggle') { showExtras(b.textContent === 'More games'); return; } if (current() === b.dataset.mode) show(b.dataset.mode); else location.hash = b.dataset.mode; };
+window.addEventListener('hashchange', () => show(current()));
+filterEl.onchange = () => show(current());
+$('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
+show(current());
+</script>
+</body>
+</html>
