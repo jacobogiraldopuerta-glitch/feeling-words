@@ -53,6 +53,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 <nav class="modes" id="modes" aria-label="Games">
   <button data-mode="cards" aria-pressed="true">Cards</button>
   <button data-mode="quiz" aria-pressed="false">Quiz</button>
+  <span class="learned-pill" id="learned-pill" aria-live="polite"><span id="lp-heart"></span><b id="lp-num">0</b> learned</span>
 </nav>
 <div class="filter" id="filter-wrap" hidden>
   <label for="group-filter">Word group</label>
@@ -139,6 +140,12 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .gbody{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gbody p{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
 .gskip{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:0;cursor:pointer}
+.modes{align-items:center}
+.learned-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 8px;border-radius:999px;background:linear-gradient(145deg,var(--card1),var(--card2));border:1.5px dashed var(--accent2);color:var(--accent);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;margin-left:auto}
+.learned-pill b{font-size:17px}
+.learned-pill svg{width:28px;height:28px}
+.learned-pill.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
 [hidden]{display:none!important}
 </style>
 
@@ -925,6 +932,8 @@ const JOURNEY = [
 ];
 function drawJourney() {
   const n = [...ORDERSET].filter(w => (streak[w] || 0) >= 3).length, tot = ORDER.length;
+  if ($('lp-num').textContent !== String(n)) { const was = +$('lp-num').textContent; $('lp-num').textContent = n; if (n > was) { const p = $('learned-pill'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); } }
+  if (!$('lp-heart').firstChild) $('lp-heart').innerHTML = BUDDIES.heart.svg;
   $('j-count').textContent = n + (n === 1 ? ' word learned' : ' words learned'); $('j-total').textContent = 'of ' + tot;
   $('j-fill').style.width = Math.max(n ? 2 : 0, Math.round(100 * n / tot)) + '%'; $('j-bar').setAttribute('aria-valuenow', n);
   let i = 0; JOURNEY.forEach((j, k) => { if (n >= j[0]) i = k; });
