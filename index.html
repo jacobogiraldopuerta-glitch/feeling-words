@@ -155,8 +155,23 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .prize.won{border-style:solid;border-color:var(--accent);box-shadow:0 6px 18px var(--glow)}
 .prize.won .gift svg{animation:wiggle 1.2s ease-in-out infinite}
 @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
+.tape,.peek,.parade{display:none}
 /* Unfolded phones and tablets: practice on the left, progress and stickers on the right */
 @media (min-width: 640px) {
+  main{position:relative}
+  #view-learned{position:relative}
+  #view-learned::before{content:"";position:absolute;top:14px;bottom:14px;left:-17px;width:12px;border-left:2px dashed var(--accent2);margin-left:5px;background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  #view-learned{background:repeating-linear-gradient(0deg,transparent 0 27px,rgba(163,95,120,.07) 27px 28px),var(--surface);overflow:visible}
+  .tape{display:block;position:absolute;width:86px;height:24px;background:rgba(216,168,184,.55);border-left:2px dotted rgba(255,255,255,.7);border-right:2px dotted rgba(255,255,255,.7);top:-10px;z-index:2}
+  .tape.t1{left:18px;transform:rotate(-8deg)}
+  .tape.t2{right:18px;transform:rotate(7deg);background:rgba(232,198,143,.55)}
+  .peek{display:block;position:absolute;top:-38px;right:120px;width:64px;height:40px;overflow:hidden;z-index:1}
+  .peek svg{width:64px;height:64px;animation:peek 4s ease-in-out infinite}
+  @keyframes peek{0%,70%,100%{transform:translateY(6px)}80%,90%{transform:translateY(-2px) rotate(-6deg)}}
+  .parade{display:flex;justify-content:center;gap:10px;padding:2px 0}
+  .parade svg{width:38px;height:38px;animation:hop 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .2s)}
+  @keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+  .guide svg{width:76px;height:76px;flex-basis:76px}
   main{max-width:1040px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;row-gap:16px;align-items:start}
   main>nav,main>.guide,main>.daily,main>.filter{grid-column:1/-1}
   main>section.panel{grid-column:1}
@@ -195,6 +210,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   </div>
   <p class="cheer" id="cheer-cards" hidden></p>
   <div class="row" id="card-quiz-row" hidden><button class="btn primary" id="card-quiz">Take today's quiz</button></div>
+  <div class="parade" id="parade" aria-hidden="true"></div>
   <div class="piles">
     <div class="pile"><b id="pile-learning">425</b><span>Learning</span></div>
     <div class="pile"><b id="pile-maybe">0</b><span>Maybe</span></div>
@@ -222,6 +238,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 </section>
 
 <section class="panel" id="view-learned" hidden>
+  <span class="tape t1" aria-hidden="true"></span><span class="tape t2" aria-hidden="true"></span><span class="peek" id="peek" aria-hidden="true"></span>
   <h2 id="j-count">0 words learned</h2>
   <div class="jtop"><span id="j-days">Day 1</span></div>
   <div class="jbar" role="progressbar" aria-label="Days" id="j-bar"><span id="j-fill"></span></div>
@@ -828,7 +845,12 @@ function meetNew() {
   const k = BKEYS.find(x => !friends.met.includes(x)); friends.last = todayStr();
   if (k) friends.met.push(k); saveFriends(); drawShelf(); return k ? BUDDIES[k] : null;
 }
+function drawFriendsDecor() {
+  const ml = metList(), pa = $('parade'); if (pa) { pa.textContent = ''; ml.slice(-6).forEach((b, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.innerHTML = b.svg; pa.appendChild(s); }); }
+  const pk = $('peek'); if (pk) pk.innerHTML = ml[ml.length - 1].svg;
+}
 function drawShelf() {
+  drawFriendsDecor();
   const box = $('shelf'); if (!box) return; box.textContent = '';
   BKEYS.forEach(k => { const d = document.createElement('div'); d.className = 'slot'; d.style.setProperty('--r', (((BKEYS.indexOf(k) * 37) % 13) - 6) + 'deg');
     if (friends.met.includes(k)) { d.insertAdjacentHTML('beforeend', BUDDIES[k].svg); const n = document.createElement('span'); n.textContent = BUDDIES[k].name; d.appendChild(n); }
