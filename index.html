@@ -7,28 +7,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Feeling Words">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#eef2ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131a1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffe1eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#34192a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Feeling words practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{ /* layout: one narrow column, mode bar on top, one game card at a time */
-  --bg:#eef2ef; --surface:#ffffff; --ink:#1f2a2e; --muted:#5a696d; --line:#d3dcd8;
-  --accent:#2c6e72; --accent-ink:#ffffff; --mark:#b7791f; --good:#2f7d4f; --bad:#b3413a;
-  --display:"Newsreader",Georgia,serif; --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#fdf1f5; --surface:#ffffff; --ink:#3a2230; --muted:#8a6277; --line:#f4d3de;
+  --accent:#c9356f; --accent-ink:#ffffff; --mark:#b9783a; --good:#2f7d4f; --bad:#b3413a; --bg2:#ffe1eb; --card1:#fff5f8; --card2:#ffd6e4; --accent2:#d94f86; --glow:rgba(201,53,111,.14);
+  --display:"DM Serif Display",Georgia,serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark;
-  --bg:#131a1c; --surface:#1d2629; --ink:#e7edeb; --muted:#9cabaa; --line:#33403f;
-  --accent:#74bdb8; --accent-ink:#0f1719; --mark:#e2b266; --good:#7fcb9b; --bad:#ef8f86; } }
+  --bg:#22131b; --surface:#301c27; --ink:#fbe9f0; --muted:#cfa5b7; --line:#4b2c3b;
+  --accent:#f590b8; --accent-ink:#2a1420; --mark:#f2c078; --good:#7fcb9b; --bad:#ef8f86; --bg2:#34192a; --card1:#3d2231; --card2:#52283d; --accent2:#f9b6d0; --glow:rgba(0,0,0,.35); } }
 :root[data-theme="dark"]{ color-scheme:dark;
-  --bg:#131a1c; --surface:#1d2629; --ink:#e7edeb; --muted:#9cabaa; --line:#33403f;
-  --accent:#74bdb8; --accent-ink:#0f1719; --mark:#e2b266; --good:#7fcb9b; --bad:#ef8f86; }
+  --bg:#22131b; --surface:#301c27; --ink:#fbe9f0; --muted:#cfa5b7; --line:#4b2c3b;
+  --accent:#f590b8; --accent-ink:#2a1420; --mark:#f2c078; --good:#7fcb9b; --bad:#ef8f86; --bg2:#34192a; --card1:#3d2231; --card2:#52283d; --accent2:#f9b6d0; --glow:rgba(0,0,0,.35); }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(180deg,var(--bg2),var(--bg) 420px) var(--bg);min-height:100%;color:var(--ink);font:16px/1.5 var(--body);padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
@@ -39,7 +39,7 @@ button,select,input{font:inherit;color:inherit}
 <main>
 
 <style>
-header h1{font:600 30px/1.15 var(--display);margin:0 0 4px;text-wrap:balance}
+header h1{font:400 34px/1.1 var(--display);margin:0 0 6px;text-wrap:balance;color:var(--accent)}
 header p{margin:0;color:var(--muted)}
 </style>
 <header>
@@ -49,11 +49,11 @@ header p{margin:0;color:var(--muted)}
 
 <style>
 .modes{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.modes button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500}
+.modes button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 20px;cursor:pointer;font-weight:700}
 .modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .filter{display:flex;flex-direction:column;gap:4px}
 .filter label{font-size:13px;color:var(--muted)}
-select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 </style>
 <nav class="modes" id="modes" aria-label="Games">
   <button data-mode="cards" aria-pressed="true">Cards</button>
@@ -73,20 +73,20 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
 .daily{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .daily .status{flex:1 1 180px}
 .daily .btn{flex:0 0 auto}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
-.panel h2{font:600 20px/1.2 var(--display);margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 14px 34px var(--glow);display:flex;flex-direction:column;gap:14px}
+.panel h2{font:400 20px/1.2 var(--display);margin:0}
 .hint{color:var(--muted);font-size:14px;margin:0}
 .tag{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);font-weight:600}
-.big{font:600 34px/1.15 var(--display);margin:0;overflow-wrap:anywhere}
+.big{font:400 40px/1.1 var(--display);color:var(--accent);margin:0;overflow-wrap:anywhere}
 .meaning{font-size:18px;margin:0}
 .example{font-size:16px;margin:0;color:var(--muted);font-style:italic}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-.btn{flex:1 1 140px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:500;text-align:center}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn{flex:1 1 140px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:13px 16px;cursor:pointer;font-weight:700;text-align:center}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:var(--accent-ink);box-shadow:0 6px 16px var(--glow)}
 .btn:disabled{opacity:.55;cursor:default}
-.flip{border:1px dashed var(--line);border-radius:14px;padding:24px 16px;min-height:170px;display:flex;flex-direction:column;gap:10px;justify-content:center;background:var(--bg);cursor:pointer;text-align:left;width:100%}
+.flip{border:1px solid var(--line);border-radius:22px;padding:30px 20px;min-height:220px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;background:linear-gradient(145deg,var(--card1),var(--card2));cursor:pointer;text-align:center;width:100%}
 .status{font-size:14px;color:var(--muted);margin:0;font-variant-numeric:tabular-nums}
-.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;cursor:pointer}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:16px;font-weight:600;padding:12px 14px;cursor:pointer}
 .opt.good{border-color:var(--good);color:var(--good);font-weight:600}
 .opt.bad{border-color:var(--bad);color:var(--bad)}
 .opt.sel{border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark)}
@@ -101,10 +101,11 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:13px;color:var(--muted)}
 .piles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pile{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;background:var(--bg)}
-.pile b{font:600 22px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.pile{border:1px solid var(--line);border-radius:18px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;background:var(--bg)}
+.pile b{font:400 22px/1.2 var(--display);font-variant-numeric:tabular-nums}
 .pile span{font-size:13px;color:var(--muted)}
 .body{display:flex;flex-direction:column;gap:14px}
+.cheer{margin:0;padding:12px 16px;border-radius:18px;background:linear-gradient(145deg,var(--card1),var(--card2));color:var(--accent);font-weight:700;text-align:center;font-size:17px}
 [hidden]{display:none!important}
 </style>
 
@@ -120,6 +121,7 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
     <button class="btn" id="card-again">Still learning</button>
     <button class="btn primary" id="card-known">I know this one</button>
   </div>
+  <p class="cheer" id="cheer-cards" hidden></p>
   <div class="row" id="card-quiz-row" hidden><button class="btn primary" id="card-quiz">Take today's quiz</button></div>
   <div class="piles">
     <div class="pile"><b id="pile-learning">425</b><span>Learning</span></div>
@@ -141,6 +143,7 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
   <p class="meaning" id="quiz-meaning"></p>
   <p class="example" id="quiz-example"></p>
   <div class="stack" id="quiz-opts"></div>
+  <p class="cheer" id="cheer-quiz" hidden></p>
   <div class="row"><button class="btn primary" id="quiz-next">Next question</button></div>
   <p class="status" id="quiz-status">0 right out of 0</p>
   </div>
@@ -695,6 +698,20 @@ function drawDaily(mode) {
 }
 const pool = () => { const v = filterEl.value; if (v === 'today' || v === 'started') { ensureToday(); const t = (v === 'today' ? daily.words : daily.seen).map(w => BYW.get(w)).filter(Boolean); return t.length ? t : ALL; } return v === 'all' ? ALL : GROUPS[+v].words; };
 
+const PET = ['baby', 'princess', 'pumpkin', 'monkey'];
+const CHEER = {
+  step: ['Nice one, {n}.', 'You are getting it, {n}.', 'Keep going, {n}. You are doing so well.', 'That is it, {n}.', 'Good girl. Keep going.'],
+  known: ['Good girl, {n}! "{w}" is in your Known pile.', 'That is my {n}. You know "{w}" now.', 'Look at you, {n}. Another word learned.', 'So proud of you, {n}. "{w}" is yours now.', 'Good girl! One more word you own.'],
+  again: ['No rush, {n}. It will come back around.', 'That is okay, {n}. We will see it again.', 'Take your time, {n}.'],
+  ready: ['Good girl, {n}! Every word for today is learned. Quiz time.', 'You did it, {n}. All of today is in your Known pile.'],
+  right: ['Good girl!', 'Yes, {n}!', 'That is right, {n}.', 'Smart girl, {n}.', 'Exactly, {n}.', 'You knew it, {n}.'],
+  wrong: ['That is okay, {n}. It will come back around.', 'So close, {n}. You will get it next time.', 'No worries, {n}. We will practise that one again.'],
+  perfect: ['Every single one right. That is my {n}. Good girl!', 'A perfect score, {n}. I am so proud of you.'],
+  pass: ['Good girl, {n}! You passed. I am so proud of you.', 'You passed, {n}. Look how far you have come.'],
+  miss: ['You showed up and tried, {n}, and that is what matters. We will get those next time.', 'Proud of you for doing this, {n}. Those words will come back tomorrow.']
+};
+function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } el.textContent = pick(CHEER[kind]).replace('{n}', pick(PET)).replace('{w}', w || ''); el.hidden = false; }
+
 /* Cards */
 let card = null, flipped = false;
 function drawCard() {
@@ -709,9 +726,9 @@ function drawCard() {
 }
 function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
 $('card').onclick = () => { flipped = !flipped; drawCard(); };
-$('card-known').onclick = () => { streak[card.w] = Math.min(3, lvl(card) + 1); saveKnown(); nextCard(); };
+$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); const ready = filterEl.value === 'today' && todayLearned(); cheer('cheer-cards', ready && !wasReady ? 'ready' : before < 3 && lvl(c) >= 3 ? 'known' : 'step', c.w); };
 $('card-quiz').onclick = () => { location.hash = 'quiz'; };
-$('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); };
+$('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); cheer('cheer-cards', 'again'); };
 
 /* Quiz */
 let q = null, right = 0, total = 0, answered = false, queue = [], quizDone = false;
@@ -723,8 +740,8 @@ function startQuiz() {
   right = 0; total = 0; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
 }
 function newQuestion() {
-  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; return; }
-  quizDone = false; $('quiz-next').textContent = 'Next question'; q = queue.pop(); answered = false;
+  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
+  quizDone = false; $('quiz-next').textContent = 'Next question'; cheer('cheer-quiz'); q = queue.pop(); answered = false;
   const others = shuffle(GROUPS[q.g].words.filter(x => x !== q)).slice(0, 3);
   $('quiz-meaning').textContent = q.m; const re = new RegExp(q.w.replace(/[^a-zA-Z ]/g, '.'), 'i'); $('quiz-example').textContent = re.test(q.s) ? 'In a sentence: ' + q.s.replace(re, '_____') : '';
   const box = $('quiz-opts'); box.textContent = '';
@@ -732,8 +749,8 @@ function newQuestion() {
     const b = document.createElement('button'); b.className = 'opt'; b.textContent = o.w;
     b.onclick = () => {
       if (answered) return; answered = true; total++;
-      if (o === q) { right++; b.classList.add('good'); }
-      else { b.classList.add('bad'); [...box.children].find(c => c.textContent === q.w).classList.add('good'); if (filterEl.value === 'today') { delete streak[q.w]; saveKnown(); } }
+      if (o === q) { right++; b.classList.add('good'); cheer('cheer-quiz', 'right'); }
+      else { b.classList.add('bad'); [...box.children].find(c => c.textContent === q.w).classList.add('good'); if (filterEl.value === 'today') { delete streak[q.w]; saveKnown(); } cheer('cheer-quiz', 'wrong'); }
       $('quiz-status').textContent = right + ' right out of ' + total;
       $('quiz-example').textContent = 'In a sentence: ' + q.s;
     };
@@ -822,6 +839,7 @@ function show(mode) {
   MODES.forEach(m => { $('view-' + m).hidden = m !== mode; });
   [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   $('filter-wrap').hidden = mode === 'ladder';
+  cheer('cheer-cards'); cheer('cheer-quiz');
   drawDaily(mode);
   START[mode]();
 }
