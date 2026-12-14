@@ -58,11 +58,6 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
 <nav class="modes" id="modes" aria-label="Games">
   <button data-mode="cards" aria-pressed="true">Cards</button>
   <button data-mode="quiz" aria-pressed="false">Quiz</button>
-  <button data-mode="match" aria-pressed="false" class="extra" hidden>Match</button>
-  <button data-mode="ladder" aria-pressed="false" class="extra" hidden>Ladder</button>
-  <button data-mode="guess" aria-pressed="false" class="extra" hidden>Guess my word</button>
-  <button data-mode="check-in" aria-pressed="false" class="extra" hidden>Check-in</button>
-  <button id="more-toggle" aria-pressed="false">More games</button>
 </nav>
 <div class="filter" id="filter-wrap">
   <label for="group-filter">Word group</label>
@@ -818,7 +813,7 @@ $('ci-random').onclick = () => { const p = pool().filter(x => x.g !== NEEDS); ci
 $('ci-copy').onclick = () => { try { navigator.clipboard.writeText(sentence()).then(() => { $('ci-status').textContent = 'Copied.'; }, () => { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; }); } catch (e) { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; } };
 
 /* Modes */
-const MODES = ['cards', 'quiz', 'match', 'ladder', 'guess', 'check-in'];
+const MODES = ['cards', 'quiz'];
 const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
 function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
 const START = { cards: nextCard, quiz: startQuiz, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
@@ -826,7 +821,6 @@ function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   MODES.forEach(m => { $('view-' + m).hidden = m !== mode; });
   [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-  if (EXTRA.includes(mode)) showExtras(true);
   $('filter-wrap').hidden = mode === 'ladder';
   drawDaily(mode);
   START[mode]();
