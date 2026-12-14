@@ -45,6 +45,7 @@ header p{margin:0;color:var(--muted)}
 <style>
 .modes{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .modes button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 20px;cursor:pointer;font-weight:700}
+.modes button.learned-pill[aria-pressed="true"]{background:linear-gradient(145deg,var(--card1),var(--card2));color:var(--accent)}
 .modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .filter{display:flex;flex-direction:column;gap:4px}
 .filter label{font-size:13px;color:var(--muted)}
@@ -53,18 +54,13 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 <nav class="modes" id="modes" aria-label="Games">
   <button data-mode="cards" aria-pressed="true">Cards</button>
   <button data-mode="quiz" aria-pressed="false">Quiz</button>
-  <span class="learned-pill" id="learned-pill" aria-live="polite"><span id="lp-heart"></span><b id="lp-num">0</b> learned</span>
+  <button class="learned-pill" id="learned-pill" data-mode="learned" aria-pressed="false"><span id="lp-heart"></span><b id="lp-num">0</b> learned</button>
 </nav>
 <div class="filter" id="filter-wrap" hidden>
   <label for="group-filter">Word group</label>
   <select id="group-filter"><option value="today">Today's 15 words</option><option value="started">Every word I have started</option><option value="all">All 425 words</option></select>
 </div>
 
-<div class="journey" id="journey">
-  <div class="jtop"><span id="j-count">0 words learned</span><span id="j-total"></span></div>
-  <div class="jbar" role="progressbar" aria-label="Words learned" id="j-bar"><span id="j-fill"></span></div>
-  <div class="jmsg"><span id="j-buddy"></span><p id="j-msg"></p></div>
-</div>
 <div class="guide" id="guide" hidden>
   <span id="guide-buddy"></span>
   <div class="gbody"><p id="guide-text"></p><button class="gskip" id="guide-skip">Skip the tour</button></div>
@@ -140,12 +136,17 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .gbody{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gbody p{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
 .gskip{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:0;cursor:pointer}
-.modes{align-items:center}
+.modes{align-items:center;padding:4px 4px 6px}
 .learned-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 8px;border-radius:999px;background:linear-gradient(145deg,var(--card1),var(--card2));border:1.5px dashed var(--accent2);color:var(--accent);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;margin-left:auto}
 .learned-pill b{font-size:17px}
+.learned-pill{cursor:pointer;font-family:inherit}
+.modes button.learned-pill{padding:6px 14px 6px 8px;background:linear-gradient(145deg,var(--card1),var(--card2));border:1.5px dashed var(--accent2);color:var(--accent);font-weight:600}
+.modes button.learned-pill[aria-pressed="true"]{border-style:solid;border-color:var(--accent);background:linear-gradient(145deg,var(--card1),var(--card2));color:var(--accent)}
+.learned-pill[aria-pressed="true"]{border-style:solid;border-color:var(--accent);box-shadow:0 4px 12px var(--glow)}
+#view-learned .jtop{justify-content:flex-start;color:var(--muted)}
 .learned-pill svg{width:28px;height:28px}
 .learned-pill.pop{animation:pop .45s ease-out}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
 [hidden]{display:none!important}
 </style>
 
@@ -189,6 +190,15 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   <div class="row"><button class="btn primary" id="quiz-next">Next question</button></div>
   <p class="status" id="quiz-status">0 right out of 0</p>
   </div>
+</section>
+
+<section class="panel" id="view-learned" hidden>
+  <h2 id="j-count">0 words learned</h2>
+  <div class="jtop"><span id="j-days">Day 1</span></div>
+  <div class="jbar" role="progressbar" aria-label="Days" id="j-bar"><span id="j-fill"></span></div>
+  <div class="jmsg"><span id="j-buddy"></span><p id="j-msg"></p></div>
+  <p class="status" id="j-list-title">Words you know</p>
+  <div class="chips" id="j-list"></div>
 </section>
 
 <section class="panel" id="view-match" hidden>
@@ -735,9 +745,9 @@ function pickNew(n, day) {
 const backlog = except => daily.seen.filter(w => BYW.has(w) && (streak[w] || 0) < 3 && !except.includes(w));
 function ensureToday() { if (daily.date === todayStr()) return; const carry = backlog([]).slice(0, 15); daily.day += 1; const add = pickNew(15 - carry.length, daily.day); daily.date = todayStr(); daily.carried = carry.length; daily.words = carry.concat(add); daily.seen = daily.seen.concat(add); saveDaily(); }
 function drawDaily(mode) {
-  const on = filterEl.value === 'today' && mode !== 'ladder'; $('daily').hidden = !on; if (!on) return;
+  const on = filterEl.value === 'today' && mode !== 'learned'; $('daily').hidden = !on; if (!on) return;
   ensureToday(); const left = backlog(daily.words).length + ORDER.length - daily.seen.length;
-  $('daily-status').textContent = 'Day ' + daily.day + ': ' + daily.words.length + ' words today' + (daily.carried ? ', ' + daily.carried + ' carried over' : '') + '. ' + daily.seen.length + ' of ' + ORDER.length + ' started.';
+  $('daily-status').textContent = 'Day ' + daily.day + ': ' + daily.words.length + ' words today' + (daily.carried ? ', ' + daily.carried + ' carried over' : '') + '.';
   $('daily-more').disabled = left === 0; $('daily-more').textContent = left === 0 ? 'No new words left' : 'Add ' + Math.min(15, left) + ' more today';
 }
 const pool = () => { const v = filterEl.value; if (v === 'today' || v === 'started') { ensureToday(); const t = (v === 'today' ? daily.words : daily.seen).map(w => BYW.get(w)).filter(Boolean); return t.length ? t : ALL; } return v === 'all' ? ALL : GROUPS[+v].words; };
@@ -934,8 +944,13 @@ function drawJourney() {
   const n = [...ORDERSET].filter(w => (streak[w] || 0) >= 3).length, tot = ORDER.length;
   if ($('lp-num').textContent !== String(n)) { const was = +$('lp-num').textContent; $('lp-num').textContent = n; if (n > was) { const p = $('learned-pill'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); } }
   if (!$('lp-heart').firstChild) $('lp-heart').innerHTML = BUDDIES.heart.svg;
-  $('j-count').textContent = n + (n === 1 ? ' word learned' : ' words learned'); $('j-total').textContent = 'of ' + tot;
-  $('j-fill').style.width = Math.max(n ? 2 : 0, Math.round(100 * n / tot)) + '%'; $('j-bar').setAttribute('aria-valuenow', n);
+  $('j-count').textContent = n + (n === 1 ? ' word learned' : ' words learned');
+  ensureToday(); const left = Math.max(0, ORDER.length - daily.seen.length), days = daily.day + Math.ceil(left / 15);
+  $('j-days').textContent = left ? 'Day ' + daily.day + ' of ' + days : 'Day ' + daily.day + ': every word has started';
+  $('j-fill').style.width = Math.round(100 * daily.day / Math.max(1, days)) + '%'; $('j-bar').setAttribute('aria-valuenow', daily.day); $('j-bar').setAttribute('aria-valuemax', days);
+  const lst = $('j-list'); lst.textContent = ''; const kn = [...ORDERSET].filter(w => (streak[w] || 0) >= 3);
+  kn.forEach(w => { const c = document.createElement('span'); c.className = 'chip placed'; c.textContent = w; c.title = BYW.get(w).m; lst.appendChild(c); });
+  $('j-list-title').textContent = kn.length ? 'Words you know' : 'Words you learn will collect here.';
   let i = 0; JOURNEY.forEach((j, k) => { if (n >= j[0]) i = k; });
   const ml = metList(), b = ml[i % ml.length];
   if ($('j-msg').dataset.i !== String(i) || $('j-buddy').dataset.k !== b.name) { $('j-msg').textContent = JOURNEY[i][1]; $('j-msg').dataset.i = i; $('j-buddy').innerHTML = b.svg; $('j-buddy').dataset.k = b.name; }
@@ -969,17 +984,17 @@ function tourCheck() {
 drawGuide();
 
 /* Modes */
-const MODES = ['cards', 'quiz'];
+const MODES = ['cards', 'quiz', 'learned'];
 const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
 function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
-const START = { cards: nextCard, quiz: () => { startQuiz(); if (!$('quiz-body').hidden) setTour(5); }, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
+const START = { learned: () => drawJourney(), cards: nextCard, quiz: () => { startQuiz(); if (!$('quiz-body').hidden) setTour(5); }, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   MODES.forEach(m => { $('view-' + m).hidden = m !== mode; });
   [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   $('filter-wrap').hidden = true;
   cheer('cheer-cards'); cheer('cheer-quiz');
-  drawDaily(mode); drawJourney();
+  drawDaily(mode); drawJourney(); $('guide').hidden = tour.done || mode === 'learned';
   START[mode]();
 }
 const current = () => (location.hash || '#cards').slice(1);
