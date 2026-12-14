@@ -78,7 +78,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .panel h2{font:400 20px/1.2 var(--display);margin:0}
 .hint{color:var(--muted);font-size:14px;margin:0}
 .tag{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);font-weight:600}
-.big{font:400 40px/1.1 var(--display);color:var(--accent);margin:0;overflow-wrap:anywhere}
+.big{overflow-wrap:normal!important;hyphens:none;font:400 40px/1.1 var(--display);color:var(--accent);margin:0;overflow-wrap:anywhere}
 .meaning{font-size:18px;margin:0}
 .example{font-size:16px;margin:0;color:var(--muted);font-style:italic}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -155,7 +155,12 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .prize.won{border-style:solid;border-color:var(--accent);box-shadow:0 6px 18px var(--glow)}
 .prize.won .gift svg{animation:wiggle 1.2s ease-in-out infinite}
 @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
-.tape,.peek,.parade{display:none}
+.tape,.peek{display:none}
+.parade{position:relative;height:44px;overflow:hidden;border-bottom:1.5px dashed var(--line)}
+.parade>span{position:absolute;bottom:2px;left:-48px;width:38px;height:38px;animation:walk var(--d,10s) linear infinite;animation-delay:var(--dl,0s)}
+.parade svg{width:38px;height:38px;display:block;animation:hop .7s ease-in-out infinite}
+@keyframes walk{from{left:-48px}to{left:calc(100% + 10px)}}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
 /* Unfolded phones and tablets: practice on the left, progress and stickers on the right */
 @media (min-width: 600px) {
   main{position:relative}
@@ -168,14 +173,13 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   .peek{display:block;position:absolute;top:-38px;right:50%;margin-right:-32px;width:64px;height:40px;overflow:hidden;z-index:1}
   .peek svg{width:64px;height:64px;animation:peek 4s ease-in-out infinite}
   @keyframes peek{0%,70%,100%{transform:translateY(6px)}80%,90%{transform:translateY(-2px) rotate(-6deg)}}
-  .parade{display:flex;justify-content:center;gap:10px;padding:2px 0}
-  .parade svg{width:38px;height:38px;animation:hop 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .2s)}
-  @keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
   .guide svg{width:76px;height:76px;flex-basis:76px}
   main{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-auto-flow:row dense;column-gap:20px;row-gap:14px;align-items:start}
   main>nav,main>.guide,main>.daily,main>.filter{grid-column:1/-1}
   main>section.panel{grid-column:2}
-  #view-learned{grid-column:1;grid-row:span 6;display:flex!important}
+  #view-learned{grid-column:1;display:flex!important}
+  main>section.panel{align-self:stretch}
+  #view-cards .flip{flex:1 1 auto}
   .modes button.learned-pill{display:none}
   .flip{min-height:300px}
   .big{font-size:44px}
@@ -846,7 +850,7 @@ function meetNew() {
   if (k) friends.met.push(k); saveFriends(); drawShelf(); return k ? BUDDIES[k] : null;
 }
 function drawFriendsDecor() {
-  const ml = metList(), pa = $('parade'); if (pa) { pa.textContent = ''; ml.slice(-6).forEach((b, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.innerHTML = b.svg; pa.appendChild(s); }); }
+  const ml = metList(), pa = $('parade'); if (pa) { pa.textContent = ''; const g = ml.slice(-6), D = 10; g.forEach((b, i) => { const s = document.createElement('span'); s.style.setProperty('--d', D + 's'); s.style.setProperty('--dl', (-i * D / g.length) + 's'); s.innerHTML = b.svg; pa.appendChild(s); }); }
   const pk = $('peek'); if (pk) pk.innerHTML = ml[ml.length - 1].svg;
 }
 function drawShelf() {
@@ -868,6 +872,7 @@ document.querySelectorAll('[data-buddy]').forEach(n => n.insertAdjacentHTML('aft
 let card = null, flipped = false;
 function drawCard() {
   $('card-word').textContent = card.w;
+  { const L = Math.max(...card.w.split(' ').map(s => s.length)), wide = WIDE.matches; $('card-word').style.fontSize = L > 13 ? (wide ? '28px' : '32px') : L > 9 ? (wide ? '34px' : '38px') : ''; }
   $('card-meaning').textContent = card.m;
   { const ml = metList(); let hs = 0; for (const ch of card.w) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0; $('card-buddy').innerHTML = ml[hs % ml.length].svg; }
   $('card-meaning').hidden = !flipped; $('card-tap').hidden = flipped; $('card-tap').textContent = level(card) === 2 ? 'Stretch word. Tap to flip' : 'Tap to flip';
