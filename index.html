@@ -108,8 +108,15 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .panel{position:relative}
 .panel::after{content:"";position:absolute;inset:8px;border:1.5px dashed var(--line);border-radius:18px;pointer-events:none}
 .flip{position:relative;outline:1.5px dashed rgba(163,95,120,.35);outline-offset:-10px}
-.flip::before{content:"";position:absolute;top:14px;right:18px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--accent2),var(--accent) 70%);box-shadow:0 0 0 3px var(--card1),0 0 0 4px var(--line)}
+.card-buddy{position:absolute;top:10px;right:12px;width:40px;height:40px}
+.card-buddy svg{width:40px;height:40px}
+.flip::before{display:none;content:"";position:absolute;top:14px;right:18px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--accent2),var(--accent) 70%);box-shadow:0 0 0 3px var(--card1),0 0 0 4px var(--line)}
 .btn.primary,.modes button[aria-pressed="true"]{box-shadow:0 4px 12px var(--glow),inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.friends{display:flex;flex-direction:column;gap:8px;border-top:1.5px dashed var(--line);padding-top:12px}
+.shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);min-width:0}
+.slot svg{width:42px;height:42px}
+.slot.locked span{width:42px;height:42px;border:1.5px dashed var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:15px}
 [hidden]{display:none!important}
 </style>
 
@@ -118,6 +125,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   <button class="flip" id="card" aria-label="Flip card">
     <span class="big" id="card-word">Tender</span>
     <span class="hint" id="card-tap">Tap to flip</span>
+    <span class="card-buddy" id="card-buddy" aria-hidden="true"></span>
     <span class="meaning" id="card-meaning" hidden>Sore and easily hurt about a certain subject</span>
     <span class="example" id="card-example" hidden>In a sentence: He is still tender when the subject comes up.</span>
   </button>
@@ -134,6 +142,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   </div>
   <p class="status" id="card-status">A word moves to Known after you tap I know this one three times.</p>
   <p class="hint">Still learning sends a word back to the Learning pile.</p>
+  <div class="friends"><p class="status" id="shelf-count"></p><div class="shelf" id="shelf"></div></div>
 </section>
 
 <section class="panel" id="view-quiz" hidden>
@@ -724,8 +733,36 @@ const BUDDIES = {
   bloom: { name: 'Petal', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#d8a8b8" stroke="#bd8396" stroke-width="1.2"><circle cx="32" cy="12" r="11"/><circle cx="51" cy="26" r="11"/><circle cx="44" cy="48" r="11"/><circle cx="20" cy="48" r="11"/><circle cx="13" cy="26" r="11"/></g><circle cx="32" cy="32" r="16" fill="#f7efe8" stroke="#bd8396" stroke-width="1.2"/><circle cx="32" cy="32" r="12.5" fill="none" stroke="#d8a8b8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 30, 0.8)}</svg>` }
 };
 
-const BLIST = Object.values(BUDDIES);
-function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } const b = pick(BLIST), s = document.createElement('span'); s.textContent = pick(CHEER[kind]).replace('{n}', pick(PET)).replace('{w}', w || ''); el.textContent = ''; el.insertAdjacentHTML('beforeend', b.svg); el.appendChild(s); el.hidden = false; }
+Object.assign(BUDDIES, {
+  moon: { name: 'Luna', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M42 6a27 27 0 1 0 18 44A22 22 0 1 1 42 6z" fill="#ecdcab" stroke="#cdb57a" stroke-width="1.6"/><path d="M38 11a22 22 0 1 0 16 36" fill="none" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(26, 34, 0.8)}</svg>` },
+  teacup: { name: 'Tilly', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 8c-3 4 3 6 0 10M32 6c-3 4 3 6 0 10M40 8c-3 4 3 6 0 10" stroke="#d9c4bd" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="54" rx="26" ry="6" fill="#ecd9dc" stroke="#bd8396" stroke-width="1.4"/><path d="M48 30c9 0 9 12 0 12" fill="none" stroke="#c4859a" stroke-width="4"/><path d="M12 24h40c0 16-8 28-20 28S12 40 12 24z" fill="#c4859a"/><path d="M16 28h32" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 37, 0.85)}</svg>` },
+  ribbon: { name: 'Bitsy', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 34L10 46l4-12-4-12zM34 34l20 12-4-12 4-12z" fill="#d8a8b8" stroke="#bd8396" stroke-width="1.4" stroke-linejoin="round"/><path d="M26 40l-8 18 7-3 4 6 5-18zM38 40l8 18-7-3-4 6-5-18z" fill="#c4859a"/><circle cx="32" cy="32" r="15" fill="#f7efe8" stroke="#bd8396" stroke-width="1.4"/><circle cx="32" cy="32" r="11.5" fill="none" stroke="#d8a8b8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 30, 0.72)}</svg>` },
+  cupcake: { name: 'Sprinkle', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="9" r="4.5" fill="#a35f78"/><path d="M10 32c0-14 10-22 22-22s22 8 22 22z" fill="#ecd9dc" stroke="#bd8396" stroke-width="1.4"/><path d="M20 20l2 3M30 15l1 3M40 18l-2 3M45 26l-3 1M17 27l3 1" stroke="#e8c68f" stroke-width="2.4" stroke-linecap="round"/><path d="M12 32h40l-6 26H18z" fill="#c4859a"/><path d="M22 34l2 22M32 34v22M42 34l-2 22" stroke="#bd8396" stroke-width="1.4"/>${FACE(32, 43, 0.75)}</svg>` },
+  drop: { name: 'Dewey', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C24 18 12 28 12 40a20 20 0 0 0 40 0C52 28 40 18 32 4z" fill="#c9d6de" stroke="#9fb3c1" stroke-width="1.6"/><path d="M32 12C26 22 17 30 17 40a15 15 0 0 0 30 0" fill="none" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 40, 0.85)}</svg>` },
+  sprout: { name: 'Sprig', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 30V16" stroke="#8fa98a" stroke-width="3" stroke-linecap="round"/><path d="M32 18c-4-10-16-10-18-4 6 6 14 6 18 4zM32 16c4-10 16-10 18-4-6 6-14 6-18 4z" fill="#a9c2a2" stroke="#8fa98a" stroke-width="1.4"/><path d="M14 30h36l-5 28H19z" fill="#d6b49c"/><rect x="12" y="27" width="40" height="8" rx="3" fill="#c79f84"/><path d="M16 31h32" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 45, 0.8)}</svg>` },
+  letter: { name: 'Letty', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="14" width="52" height="38" rx="5" fill="#f7efe8" stroke="#d9c4bd" stroke-width="1.6"/><path d="M8 17l24 18 24-18" fill="none" stroke="#d9c4bd" stroke-width="1.6"/><path d="M11 48h42" stroke="#d9c4bd" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M32 31c-3-4-9-1-6 3l6 5 6-5c3-4-3-7-6-3z" fill="#c4859a"/>${FACE(32, 42, 0.62)}</svg>` },
+  sun: { name: 'Goldie', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#e0b874" stroke-width="3.4" stroke-linecap="round"><path d="M32 3v8M32 53v8M3 32h8M53 32h8M11.5 11.5l5.7 5.7M46.8 46.8l5.7 5.7M11.5 52.5l5.7-5.7M46.8 17.2l5.7-5.7"/></g><circle cx="32" cy="32" r="17" fill="#ecd29a" stroke="#d6ad66" stroke-width="1.6"/><circle cx="32" cy="32" r="13" fill="none" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/>${FACE(32, 30, 0.8)}</svg>` }
+});
+
+const BKEYS = Object.keys(BUDDIES);
+let friends = { met: ['heart'], last: '' };
+try { const s = localStorage.getItem('fw-friends'); if (s) friends = Object.assign(friends, JSON.parse(s)); } catch (e) {}
+const saveFriends = () => { try { localStorage.setItem('fw-friends', JSON.stringify(friends)); } catch (e) {} };
+const metList = () => friends.met.filter(k => BUDDIES[k]).map(k => BUDDIES[k]);
+function meetNew() {
+  if (friends.last === todayStr()) return null;
+  const k = BKEYS.find(x => !friends.met.includes(x)); friends.last = todayStr();
+  if (k) friends.met.push(k); saveFriends(); drawShelf(); return k ? BUDDIES[k] : null;
+}
+function drawShelf() {
+  const box = $('shelf'); if (!box) return; box.textContent = '';
+  BKEYS.forEach(k => { const d = document.createElement('div'); d.className = 'slot';
+    if (friends.met.includes(k)) { d.insertAdjacentHTML('beforeend', BUDDIES[k].svg); const n = document.createElement('span'); n.textContent = BUDDIES[k].name; d.appendChild(n); }
+    else { d.classList.add('locked'); const n = document.createElement('span'); n.textContent = '?'; d.appendChild(n); }
+    box.appendChild(d); });
+  $('shelf-count').textContent = 'Your friends: ' + friends.met.length + ' of ' + BKEYS.length + (friends.met.length < BKEYS.length ? '. Learn all of a day\'s words to meet a new one.' : '. You have met everyone!');
+}
+function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } const b = kind === 'met' && w ? w : pick(metList()), s = document.createElement('span'); s.textContent = kind === 'met' ? 'You met ' + b.name + '! Good girl, ' + pick(PET) + '. Every word for today is learned.' : pick(CHEER[kind]).replace('{n}', pick(PET)).replace('{w}', w || ''); el.textContent = ''; el.insertAdjacentHTML('beforeend', b.svg); el.appendChild(s); el.hidden = false; }
 document.querySelectorAll('[data-buddy]').forEach(n => n.insertAdjacentHTML('afterbegin', BUDDIES[n.dataset.buddy].svg));
 
 /* Cards */
@@ -733,6 +770,7 @@ let card = null, flipped = false;
 function drawCard() {
   $('card-word').textContent = card.w;
   $('card-meaning').textContent = card.m;
+  { const ml = metList(); let hs = 0; for (const ch of card.w) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0; $('card-buddy').innerHTML = ml[hs % ml.length].svg; }
   $('card-meaning').hidden = !flipped; $('card-tap').hidden = flipped; $('card-tap').textContent = level(card) === 2 ? 'Stretch word. Tap to flip' : 'Tap to flip';
   $('card-example').textContent = 'In a sentence: ' + card.s; $('card-example').hidden = !flipped;
   const p = pool(), a = p.filter(x => lvl(x) > 0 && lvl(x) < 3).length, k = p.filter(x => lvl(x) >= 3).length;
@@ -742,7 +780,7 @@ function drawCard() {
 }
 function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
 $('card').onclick = () => { flipped = !flipped; drawCard(); };
-$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); const ready = filterEl.value === 'today' && todayLearned(); cheer('cheer-cards', ready && !wasReady ? 'ready' : before < 3 && lvl(c) >= 3 ? 'known' : 'step', c.w); };
+$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); const ready = filterEl.value === 'today' && todayLearned(); let nb = ready && !wasReady ? meetNew() : null; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : before < 3 && lvl(c) >= 3 ? 'known' : 'step', nb || c.w); };
 $('card-quiz').onclick = () => { location.hash = 'quiz'; };
 $('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); cheer('cheer-cards', 'again'); };
 
@@ -844,6 +882,8 @@ function drawCheckIn() { $('ci-out').textContent = sentence(); $('ci-status').te
 ciWord.onchange = ciNeed.onchange = drawCheckIn; $('ci-when').oninput = drawCheckIn;
 $('ci-random').onclick = () => { const p = pool().filter(x => x.g !== NEEDS); ciWord.value = pick(p.length ? p : ALL.filter(x => x.g !== NEEDS)).w; drawCheckIn(); };
 $('ci-copy').onclick = () => { try { navigator.clipboard.writeText(sentence()).then(() => { $('ci-status').textContent = 'Copied.'; }, () => { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; }); } catch (e) { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; } };
+
+drawShelf();
 
 /* Modes */
 const MODES = ['cards', 'quiz'];
