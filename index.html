@@ -997,6 +997,8 @@ function tourCheck() {
   if (filterEl.value === 'today' && todayLearned()) setTour(4);
   else if (daily.words.some(w => (streak[w] || 0) >= 3)) setTour(3);
 }
+function checkReset() { if (location.hash === '#restart-tour') { tour = { step: 0, done: false }; saveTour(); drawGuide(); history.replaceState(null, '', location.pathname + location.search + '#cards'); } }
+checkReset(); window.addEventListener('hashchange', checkReset);
 drawGuide();
 
 /* Modes */
