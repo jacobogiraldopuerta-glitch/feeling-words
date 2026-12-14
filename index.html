@@ -263,7 +263,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   <p class="example" id="quiz-example"></p>
   <div class="stack" id="quiz-opts"></div>
   <p class="cheer" id="cheer-quiz" hidden></p>
-  <div class="row"><button class="btn primary" id="quiz-next">Next question</button></div>
+  <div class="row"><button class="btn primary" id="quiz-next">Next question</button><button class="btn" id="quiz-more" hidden>Add 15 more words</button></div>
   <p class="status" id="quiz-status">0 right out of 0</p>
   </div>
 </section>
@@ -342,6 +342,26 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 </section>
 
 </main>
+<div class="celebrate" id="celebrate" hidden role="dialog" aria-modal="true" aria-labelledby="cel-text">
+  <div class="cel-card">
+    <span class="cel-buddy" id="cel-buddy"></span>
+    <p class="cel-text" id="cel-text"></p>
+    <div class="cel-btns">
+      <button class="btn primary" id="cel-quiz">Take today's quiz</button>
+      <button class="btn" id="cel-more">Add 15 more words</button>
+      <button class="gskip" id="cel-close">Maybe later</button>
+    </div>
+  </div>
+</div>
+<style>
+.celebrate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(74,58,62,.35)}
+.cel-card{width:min(420px,100%);background:linear-gradient(145deg,var(--card1),var(--card2));border:2px solid var(--accent2);border-radius:28px;padding:26px 22px 18px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;box-shadow:0 20px 50px rgba(74,58,62,.3);animation:bob .5s ease-out}
+.cel-buddy svg{width:120px;height:120px;animation:wiggle 1.4s ease-in-out infinite}
+.cel-text{margin:0;font:400 24px/1.3 var(--display);color:var(--accent)}
+.cel-btns{display:flex;flex-direction:column;gap:10px;width:100%}
+.cel-btns .gskip{align-self:center}
+.cel-btns .btn{flex:0 0 auto;width:100%}
+</style>
 <script>
 const RAW = [
 ["Grief and loss", `Grief|Deep sadness after losing someone or something important|Her grief came back every year around the same date.
@@ -944,7 +964,7 @@ function drawCard() {
 }
 function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
 $('card').onclick = () => { flipped = !flipped; drawCard(); if (flipped) setTour(1); };
-$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); setTour(2); tourCheck(); drawJourney(); const ready = filterEl.value === 'today' && todayLearned(); let nb = ready && !wasReady ? meetNew() : null; const nowKnown = before < 3 && lvl(c) >= 3; if (nowKnown) knownTaps++; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : nowKnown && (knownTaps === 1 || knownTaps % 5 === 0) ? 'known' : null, nb || c.w); };
+$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); setTour(2); tourCheck(); drawJourney(); const ready = filterEl.value === 'today' && todayLearned(); let nb = ready && !wasReady ? meetNew() : null; if (ready && !wasReady) setTimeout(() => celebrate(nb), 350); const nowKnown = before < 3 && lvl(c) >= 3; if (nowKnown) knownTaps++; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : nowKnown && (knownTaps === 1 || knownTaps % 5 === 0) ? 'known' : null, nb || c.w); };
 $('card-quiz').onclick = () => { location.hash = 'quiz'; };
 $('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); setTour(2); drawJourney(); cheer('cheer-cards'); };
 
@@ -958,8 +978,8 @@ function startQuiz() {
   right = 0; total = 0; runRight = 0; quizMissed = []; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
 }
 function newQuestion() {
-  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; if (total && filterEl.value === 'today') { const sc = right / total; daily.boost = Math.max(-2, Math.min(3, (daily.boost || 0) + (sc >= 0.93 ? 1 : sc < 0.67 ? -1 : 0))); saveDaily(); } if (tour.step >= 5) endTour(); drawJourney(); cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
-  quizDone = false; $('quiz-next').textContent = 'Next question'; cheer('cheer-quiz'); q = queue.pop(); answered = false;
+  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; $('quiz-more').hidden = filterEl.value !== 'today' || !(ORDER.length - daily.seen.length); if (total && filterEl.value === 'today') { const sc = right / total; daily.boost = Math.max(-2, Math.min(3, (daily.boost || 0) + (sc >= 0.93 ? 1 : sc < 0.67 ? -1 : 0))); saveDaily(); } if (tour.step >= 5) endTour(); drawJourney(); cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
+  quizDone = false; $('quiz-more').hidden = true; $('quiz-next').textContent = 'Next question'; cheer('cheer-quiz'); q = queue.pop(); answered = false;
   const others = shuffle(GROUPS[q.g].words.filter(x => x !== q)).slice(0, 3);
   $('quiz-meaning').textContent = q.m; const re = new RegExp(q.w.replace(/[^a-zA-Z ]/g, '.'), 'i'); $('quiz-example').textContent = re.test(q.s) ? 'In a sentence: ' + q.s.replace(re, '_____') : '';
   const box = $('quiz-opts'); box.textContent = '';
@@ -1124,6 +1144,18 @@ function checkDuo() {
 }
 $('duo-ok').onclick = () => { duoSeen = true; try { localStorage.setItem('fw-duo-note', '1'); } catch (e) {} $('duo-note').hidden = true; requestAnimationFrame(fitPanels); };
 window.addEventListener('resize', checkDuo);
+
+/* Day finished: a celebration with clear next steps */
+function celebrate(nb) {
+  const b = nb || pick(metList()), set = nb ? CHEER.met : CHEER.ready, t = TIER();
+  $('cel-text').textContent = pick(set[Math.min(t, set.length - 1)]).replace('{n}', pick(PET)).replace('{w}', '').replace('{b}', b.name).replace(' Quiz time.', '');
+  $('cel-buddy').innerHTML = b.svg; $('celebrate').hidden = false; $('cel-quiz').focus();
+}
+function addMore() { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); }
+$('cel-quiz').onclick = () => { $('celebrate').hidden = true; location.hash = 'quiz'; if (current() === 'quiz') show('quiz'); };
+$('cel-more').onclick = () => { $('celebrate').hidden = true; addMore(); show('cards'); };
+$('cel-close').onclick = () => { $('celebrate').hidden = true; };
+$('quiz-more').onclick = () => { addMore(); location.hash = 'cards'; if (current() === 'cards') show('cards'); };
 
 /* Modes */
 const MODES = ['cards', 'quiz', 'learned'];
