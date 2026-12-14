@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeling Words on a foldable</title>
+<style>
+:root{--bg:#f2ebe3;--ink:#4a3a3e;--accent:#a35f78;--line:#e2d4cb;--frame:#30262a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.bar button{font:inherit;font-weight:700;border:1px solid var(--line);background:#fbf7f1;color:var(--ink);border-radius:999px;padding:10px 18px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{margin:0;font-size:13px;color:#8c7378;text-align:center;max-width:560px}
+.stage{flex:1;width:100%;display:flex;align-items:flex-start;justify-content:center;min-height:0}
+.device{position:relative;background:var(--frame);border-radius:42px;padding:12px;box-shadow:0 18px 40px rgba(110,70,82,.25);transform-origin:top center}
+.device iframe{display:block;border:0;border-radius:32px;background:#f2ebe3}
+.hinge{position:absolute;top:12px;bottom:12px;left:50%;width:2px;margin-left:-1px;background:linear-gradient(transparent,rgba(0,0,0,.12) 10%,rgba(0,0,0,.12) 90%,transparent);pointer-events:none}
+</style>
+</head>
+<body>
+<div class="bar" role="group" aria-label="Phone position">
+  <button id="b-open" aria-pressed="true">Unfolded</button>
+  <button id="b-closed" aria-pressed="false">Folded</button>
+  <button id="b-reload">Reload app</button>
+</div>
+<p class="note">A preview of forpumpkin.com on a foldable iPhone. It uses your own practice progress in this browser only.</p>
+<div class="stage" id="stage">
+  <div class="device" id="device"><iframe id="app" title="Feeling Words app" src="./"></iframe><span class="hinge" id="hinge"></span></div>
+</div>
+<script>
+const SIZES = { open: [780, 860], closed: [360, 780] };
+let pos = 'open';
+const dev = document.getElementById('device'), fr = document.getElementById('app'), stage = document.getElementById('stage');
+function fit() {
+  const [w, h] = SIZES[pos];
+  fr.style.width = w + 'px'; fr.style.height = h + 'px';
+  document.getElementById('hinge').hidden = pos !== 'open';
+  const aw = stage.clientWidth - 8, ah = window.innerHeight - stage.getBoundingClientRect().top - 12;
+  const s = Math.min(1, aw / (w + 24), ah / (h + 24));
+  dev.style.transform = 'scale(' + s + ')';
+  stage.style.height = ((h + 24) * s) + 'px';
+}
+function setPos(p) {
+  pos = p;
+  document.getElementById('b-open').setAttribute('aria-pressed', p === 'open');
+  document.getElementById('b-closed').setAttribute('aria-pressed', p === 'closed');
+  fit();
+}
+document.getElementById('b-open').onclick = () => setPos('open');
+document.getElementById('b-closed').onclick = () => setPos('closed');
+document.getElementById('b-reload').onclick = () => { fr.src = './?' + Date.now(); };
+window.addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
