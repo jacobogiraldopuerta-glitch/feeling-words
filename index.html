@@ -157,28 +157,28 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
 .tape,.peek,.parade{display:none}
 /* Unfolded phones and tablets: practice on the left, progress and stickers on the right */
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   main{position:relative}
   #view-learned{position:relative}
-  #view-learned::before{content:"";position:absolute;top:14px;bottom:14px;left:-17px;width:12px;border-left:2px dashed var(--accent2);margin-left:5px;background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  #view-learned::before{content:"";position:absolute;top:14px;bottom:14px;right:-22px;width:12px;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
   #view-learned{background:repeating-linear-gradient(0deg,transparent 0 27px,rgba(163,95,120,.07) 27px 28px),var(--surface);overflow:visible}
   .tape{display:block;position:absolute;width:86px;height:24px;background:rgba(216,168,184,.55);border-left:2px dotted rgba(255,255,255,.7);border-right:2px dotted rgba(255,255,255,.7);top:-10px;z-index:2}
   .tape.t1{left:18px;transform:rotate(-8deg)}
   .tape.t2{right:18px;transform:rotate(7deg);background:rgba(232,198,143,.55)}
-  .peek{display:block;position:absolute;top:-38px;right:120px;width:64px;height:40px;overflow:hidden;z-index:1}
+  .peek{display:block;position:absolute;top:-38px;right:50%;margin-right:-32px;width:64px;height:40px;overflow:hidden;z-index:1}
   .peek svg{width:64px;height:64px;animation:peek 4s ease-in-out infinite}
   @keyframes peek{0%,70%,100%{transform:translateY(6px)}80%,90%{transform:translateY(-2px) rotate(-6deg)}}
   .parade{display:flex;justify-content:center;gap:10px;padding:2px 0}
   .parade svg{width:38px;height:38px;animation:hop 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .2s)}
   @keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
   .guide svg{width:76px;height:76px;flex-basis:76px}
-  main{max-width:1040px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;row-gap:16px;align-items:start}
+  main{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-auto-flow:row dense;column-gap:20px;row-gap:14px;align-items:start}
   main>nav,main>.guide,main>.daily,main>.filter{grid-column:1/-1}
-  main>section.panel{grid-column:1}
-  #view-learned{grid-column:2;grid-row:span 6;display:flex!important}
+  main>section.panel{grid-column:2}
+  #view-learned{grid-column:1;grid-row:span 6;display:flex!important}
   .modes button.learned-pill{display:none}
-  .flip{min-height:320px}
-  .big{font-size:54px}
+  .flip{min-height:300px}
+  .big{font-size:44px}
   .meaning{font-size:20px}
 }
 /* Small or folded screens */
@@ -1050,7 +1050,7 @@ const MODES = ['cards', 'quiz', 'learned'];
 const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
 function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
 const START = { learned: () => drawJourney(), cards: nextCard, quiz: () => { startQuiz(); if (!$('quiz-body').hidden) setTour(5); }, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
-const WIDE = window.matchMedia('(min-width: 640px)');
+const WIDE = window.matchMedia('(min-width: 600px)');
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   if (WIDE.matches && mode === 'learned') mode = 'cards';
