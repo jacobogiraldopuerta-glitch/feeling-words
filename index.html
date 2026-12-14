@@ -125,9 +125,6 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   </div>
   <p class="status" id="card-status">A word moves to Known after you tap I know this one three times.</p>
   <p class="hint">Still learning sends a word back to the Learning pile.</p>
-  <div class="row"><button class="btn" id="share-btn">Send my progress</button></div>
-  <p class="status" id="share-status"></p>
-  <p class="out" id="share-text" hidden style="white-space:pre-line"></p>
 </section>
 
 <section class="panel" id="view-quiz" hidden>
@@ -738,7 +735,7 @@ function startQuiz() {
   right = 0; total = 0; quizMissed = []; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
 }
 function newQuestion() {
-  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; if (total && filterEl.value === 'today') { daily.quizzes = (daily.quizzes || []).concat([{ d: todayStr(), r: right, t: total, m: quizMissed.slice() }]).slice(-10); saveDaily(); } cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
+  if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
   quizDone = false; $('quiz-next').textContent = 'Next question'; cheer('cheer-quiz'); q = queue.pop(); answered = false;
   const others = shuffle(GROUPS[q.g].words.filter(x => x !== q)).slice(0, 3);
   $('quiz-meaning').textContent = q.m; const re = new RegExp(q.w.replace(/[^a-zA-Z ]/g, '.'), 'i'); $('quiz-example').textContent = re.test(q.s) ? 'In a sentence: ' + q.s.replace(re, '_____') : '';
@@ -826,19 +823,6 @@ function drawCheckIn() { $('ci-out').textContent = sentence(); $('ci-status').te
 ciWord.onchange = ciNeed.onchange = drawCheckIn; $('ci-when').oninput = drawCheckIn;
 $('ci-random').onclick = () => { const p = pool().filter(x => x.g !== NEEDS); ciWord.value = pick(p.length ? p : ALL.filter(x => x.g !== NEEDS)).w; drawCheckIn(); };
 $('ci-copy').onclick = () => { try { navigator.clipboard.writeText(sentence()).then(() => { $('ci-status').textContent = 'Copied.'; }, () => { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; }); } catch (e) { $('ci-status').textContent = 'Copy did not work here. Select the sentence and copy it by hand.'; } };
-
-/* Progress report */
-function progressText() {
-  ensureToday(); const seen = daily.seen.filter(w => BYW.has(w)), by = k => seen.filter(w => { const l = streak[w] || 0; return k === 2 ? l >= 3 : k === 1 ? l > 0 && l < 3 : l === 0; });
-  const K = by(2), M = by(1), L = by(0), qz = (daily.quizzes || []).slice(-3).map(z => z.d + ': ' + z.r + ' of ' + z.t + (z.m.length ? ' (missed: ' + z.m.join(', ') + ')' : ''));
-  return ['Feeling Words progress, day ' + daily.day + ' (' + todayStr() + ')', 'Started: ' + seen.length + ' of ' + ORDER.length, 'Known (' + K.length + '): ' + (K.join(', ') || 'none yet'), 'Maybe (' + M.length + '): ' + (M.join(', ') || 'none'), 'Learning (' + L.length + '): ' + (L.join(', ') || 'none'), 'Quizzes: ' + (qz.join('; ') || 'none yet')].join('\n');
-}
-$('share-btn').onclick = async () => {
-  const text = progressText();
-  try { if (navigator.share) { await navigator.share({ text }); $('share-status').textContent = 'Sent.'; return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); $('share-status').textContent = 'Copied. Paste it into a message.'; }
-  catch (e) { $('share-text').textContent = text; $('share-text').hidden = false; $('share-status').textContent = 'Select the text below and copy it.'; }
-};
 
 /* Modes */
 const MODES = ['cards', 'quiz'];
