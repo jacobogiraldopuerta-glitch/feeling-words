@@ -54,7 +54,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   <button data-mode="cards" aria-pressed="true">Cards</button>
   <button data-mode="quiz" aria-pressed="false">Quiz</button>
 </nav>
-<div class="filter" id="filter-wrap">
+<div class="filter" id="filter-wrap" hidden>
   <label for="group-filter">Word group</label>
   <select id="group-filter"><option value="today">Today's 15 words</option><option value="started">Every word I have started</option><option value="all">All 425 words</option></select>
 </div>
@@ -833,7 +833,7 @@ function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   MODES.forEach(m => { $('view-' + m).hidden = m !== mode; });
   [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-  $('filter-wrap').hidden = mode === 'ladder';
+  $('filter-wrap').hidden = true;
   cheer('cheer-cards'); cheer('cheer-quiz');
   drawDaily(mode);
   START[mode]();
