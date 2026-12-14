@@ -74,6 +74,9 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .daily{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .daily .status{flex:1 1 180px}
 .daily .btn{flex:0 0 auto}
+.daily{flex-wrap:nowrap}
+.daily .status{flex:1 1 auto;min-width:0}
+@media (max-width: 480px){.daily .status{font-size:13px}.daily .btn{padding:10px 14px;font-size:14px}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 14px 34px var(--glow);display:flex;flex-direction:column;gap:14px}
 .panel h2{font:400 20px/1.2 var(--display);margin:0}
 .hint{color:var(--muted);font-size:14px;margin:0}
@@ -900,18 +903,18 @@ function drawCard() {
 }
 function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
 $('card').onclick = () => { flipped = !flipped; drawCard(); if (flipped) setTour(1); };
-$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); setTour(2); tourCheck(); drawJourney(); const ready = filterEl.value === 'today' && todayLearned(); let nb = ready && !wasReady ? meetNew() : null; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : before < 3 && lvl(c) >= 3 ? 'known' : 'step', nb || c.w); };
+$('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); setTour(2); tourCheck(); drawJourney(); const ready = filterEl.value === 'today' && todayLearned(); let nb = ready && !wasReady ? meetNew() : null; const nowKnown = before < 3 && lvl(c) >= 3; if (nowKnown) knownTaps++; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : nowKnown && (knownTaps === 1 || knownTaps % 5 === 0) ? 'known' : null, nb || c.w); };
 $('card-quiz').onclick = () => { location.hash = 'quiz'; };
-$('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); setTour(2); drawJourney(); cheer('cheer-cards', 'again'); };
+$('card-again').onclick = () => { delete streak[card.w]; saveKnown(); nextCard(); setTour(2); drawJourney(); cheer('cheer-cards'); };
 
 /* Quiz */
-let q = null, right = 0, total = 0, answered = false, queue = [], quizDone = false, quizMissed = [];
+let q = null, right = 0, total = 0, answered = false, queue = [], quizDone = false, quizMissed = [], runRight = 0, knownTaps = 0;
 const todayLearned = () => { ensureToday(); return daily.words.length > 0 && daily.words.every(w => (streak[w] || 0) >= 3); };
 function startQuiz() {
   const locked = filterEl.value === 'today' && !todayLearned();
   $('quiz-locked').hidden = !locked; $('quiz-body').hidden = locked;
   if (locked) { const k = daily.words.filter(w => (streak[w] || 0) >= 3).length; $('quiz-locked-text').textContent = 'The quiz opens when all of today\'s words are in your Known pile. So far: ' + k + ' of ' + daily.words.length + '. Any word not learned today rolls into your next 15.'; return; }
-  right = 0; total = 0; quizMissed = []; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
+  right = 0; total = 0; runRight = 0; quizMissed = []; queue = filterEl.value === 'today' ? pool().slice().reverse() : shuffle(pool()); $('quiz-status').textContent = '0 right out of 0'; newQuestion();
 }
 function newQuestion() {
   if (!queue.length) { quizDone = true; $('quiz-meaning').textContent = 'Quiz finished: ' + right + ' right out of ' + total + '.'; $('quiz-example').textContent = filterEl.value !== 'today' ? '' : right === total ? 'Passed with every word right. Go back to the cards to add 15 more, or come back tomorrow for the next 15.' : (right / Math.max(1, total) >= 0.8 ? 'Passed. ' : 'Not passed yet, and that is fine. ') + 'The ' + (total - right) + ' you missed went back to your Learning pile and roll into your next 15.'; $('quiz-opts').textContent = ''; $('quiz-next').textContent = 'Take the quiz again'; if (tour.step >= 5) endTour(); drawJourney(); cheer('cheer-quiz', right === total && total ? 'perfect' : right / Math.max(1, total) >= 0.8 ? 'pass' : 'miss'); return; }
@@ -923,8 +926,8 @@ function newQuestion() {
     const b = document.createElement('button'); b.className = 'opt'; b.textContent = o.w;
     b.onclick = () => {
       if (answered) return; answered = true; total++;
-      if (o === q) { right++; b.classList.add('good'); cheer('cheer-quiz', 'right'); }
-      else { b.classList.add('bad'); [...box.children].find(c => c.textContent === q.w).classList.add('good'); if (filterEl.value === 'today') { delete streak[q.w]; saveKnown(); drawJourney(); } cheer('cheer-quiz', 'wrong'); quizMissed.push(q.w); }
+      if (o === q) { right++; runRight++; b.classList.add('good'); cheer('cheer-quiz', runRight % 4 === 0 ? 'right' : null); }
+      else { b.classList.add('bad'); [...box.children].find(c => c.textContent === q.w).classList.add('good'); if (filterEl.value === 'today') { delete streak[q.w]; saveKnown(); drawJourney(); } runRight = 0; cheer('cheer-quiz', quizMissed.length === 0 ? 'wrong' : null); quizMissed.push(q.w); }
       $('quiz-status').textContent = right + ' right out of ' + total;
       $('quiz-example').textContent = 'In a sentence: ' + q.s;
     };
