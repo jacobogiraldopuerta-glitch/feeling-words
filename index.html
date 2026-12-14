@@ -147,6 +147,14 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .learned-pill svg{width:28px;height:28px}
 .learned-pill.pop{animation:pop .45s ease-out}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+.sb-title{font:400 20px/1.2 var(--display);margin:0;color:var(--accent)}
+.slot svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 3px rgba(110,70,82,.25));transform:rotate(var(--r,0deg))}
+.prize{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;border:1.5px dashed var(--accent2);background:linear-gradient(145deg,var(--card1),var(--card2))}
+.prize p{margin:0;font-weight:700;color:var(--accent);font-size:16px}
+.gift svg{width:58px;height:58px;flex:0 0 58px}
+.prize.won{border-style:solid;border-color:var(--accent);box-shadow:0 6px 18px var(--glow)}
+.prize.won .gift svg{animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
 [hidden]{display:none!important}
 </style>
 
@@ -172,7 +180,6 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   </div>
   <p class="status" id="card-status">A word moves to Known after you tap I know this one three times.</p>
   <p class="hint">Still learning sends a word back to the Learning pile.</p>
-  <div class="friends"><p class="status" id="shelf-count"></p><div class="shelf" id="shelf"></div></div>
 </section>
 
 <section class="panel" id="view-quiz" hidden>
@@ -197,6 +204,12 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   <div class="jtop"><span id="j-days">Day 1</span></div>
   <div class="jbar" role="progressbar" aria-label="Days" id="j-bar"><span id="j-fill"></span></div>
   <div class="jmsg"><span id="j-buddy"></span><p id="j-msg"></p></div>
+  <div class="friends">
+    <h3 class="sb-title">Your sticker book</h3>
+    <p class="status" id="shelf-count"></p>
+    <div class="shelf" id="shelf"></div>
+    <div class="prize" id="prize"><span class="gift"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="32" rx="5" fill="#ecd9dc" stroke="#bd8396" stroke-width="1.6"/><rect x="6" y="18" width="52" height="11" rx="4" fill="#c4859a"/><rect x="28" y="18" width="8" height="40" fill="#a35f78"/><path d="M32 18c-6-10-16-9-14-3 2 4 10 4 14 3zM32 18c6-10 16-9 14-3-2 4-10 4-14 3z" fill="#d8a8b8" stroke="#a35f78" stroke-width="1.4"/><path d="M14 31h36" stroke="#f7efe8" stroke-width="1.2" stroke-dasharray="3 3"/><text x="20" y="49" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#a35f78">?</text><text x="40" y="49" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#a35f78">?</text></svg></span><p id="prize-text">Collect all 12 stickers to win a mystery Jellycat!</p></div>
+  </div>
   <p class="status" id="j-list-title">Words you know</p>
   <div class="chips" id="j-list"></div>
 </section>
@@ -795,11 +808,14 @@ function meetNew() {
 }
 function drawShelf() {
   const box = $('shelf'); if (!box) return; box.textContent = '';
-  BKEYS.forEach(k => { const d = document.createElement('div'); d.className = 'slot';
+  BKEYS.forEach(k => { const d = document.createElement('div'); d.className = 'slot'; d.style.setProperty('--r', (((BKEYS.indexOf(k) * 37) % 13) - 6) + 'deg');
     if (friends.met.includes(k)) { d.insertAdjacentHTML('beforeend', BUDDIES[k].svg); const n = document.createElement('span'); n.textContent = BUDDIES[k].name; d.appendChild(n); }
     else { d.classList.add('locked'); const n = document.createElement('span'); n.textContent = '?'; d.appendChild(n); }
     box.appendChild(d); });
-  $('shelf-count').textContent = 'Your friends: ' + friends.met.length + ' of ' + BKEYS.length + (friends.met.length < BKEYS.length ? '. Learn all of a day\'s words to meet a new one.' : '. You have met everyone!');
+  const all = friends.met.length >= BKEYS.length;
+  $('shelf-count').textContent = friends.met.length + ' of ' + BKEYS.length + ' stickers. ' + (all ? 'You found every one!' : 'Learn all of a day\'s words to meet a new friend and get their sticker.');
+  $('prize-text').textContent = all ? 'You collected every sticker, princess! Your mystery Jellycat is waiting for you. Show this screen to claim it.' : 'Collect all ' + BKEYS.length + ' stickers to win a mystery Jellycat! ' + (BKEYS.length - friends.met.length) + ' to go.';
+  $('prize').classList.toggle('won', all);
 }
 function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } const b = kind === 'met' && w ? w : pick(metList()), s = document.createElement('span'); s.textContent = kind === 'met' ? 'You met ' + b.name + '! Good girl, ' + pick(PET) + '. Every word for today is learned.' : pick(CHEER[kind]).replace('{n}', pick(PET)).replace('{w}', w || ''); el.textContent = ''; el.insertAdjacentHTML('beforeend', b.svg); el.appendChild(s); el.hidden = false; }
 document.querySelectorAll('[data-buddy]').forEach(n => n.insertAdjacentHTML('afterbegin', BUDDIES[n.dataset.buddy].svg));
