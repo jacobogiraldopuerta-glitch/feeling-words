@@ -162,7 +162,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 @keyframes walk{from{left:-48px}to{left:calc(100% + 10px)}}
 @keyframes hop{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
 /* Unfolded phones and tablets: practice on the left, progress and stickers on the right */
-@media (min-width: 600px) {
+@media (min-width: 600px) and (orientation: landscape), (min-width: 900px) {
   main{position:relative}
   #view-learned{position:relative}
   #view-learned::before{content:"";position:absolute;top:14px;bottom:14px;right:-22px;width:12px;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
@@ -1071,7 +1071,7 @@ const MODES = ['cards', 'quiz', 'learned'];
 const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
 function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
 const START = { learned: () => drawJourney(), cards: nextCard, quiz: () => { startQuiz(); if (!$('quiz-body').hidden) setTour(5); }, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
-const WIDE = window.matchMedia('(min-width: 600px)');
+const WIDE = window.matchMedia('(min-width: 600px) and (orientation: landscape), (min-width: 900px)');
 const LAND = window.matchMedia('(min-width: 600px) and (orientation: landscape)');
 function fitPanels() {
   const ps = document.querySelectorAll('main>section.panel'); let top = 0;

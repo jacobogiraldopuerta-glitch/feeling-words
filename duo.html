@@ -24,16 +24,16 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 <body>
 <div class="bar" role="group" aria-label="Phone position">
   <button id="b-open" aria-pressed="true">Unfolded</button>
-  <button id="b-side" aria-pressed="false">Unfolded sideways</button>
+  <button id="b-side" aria-pressed="false">Unfolded, turned upright</button>
   <button id="b-closed" aria-pressed="false">Folded</button>
   <button id="b-reload">Reload app</button>
 </div>
 <p class="note">A preview of forpumpkin.com on a foldable iPhone. It uses your own practice progress in this browser only.</p>
 <div class="stage" id="stage">
-  <div class="device" id="device"><iframe id="app" title="Feeling Words app" src="./"></iframe><span class="hinge" id="hinge"></span></div>
+  <div class="device" id="device"><iframe id="app" title="Feeling Words app"></iframe><span class="hinge" id="hinge"></span></div>
 </div>
 <script>
-const SIZES = { open: [626, 890], side: [890, 626], closed: [466, 678] }; // iPhone Duo: inner 1878x2670 px, outer 1398x2034 px, at 3x
+const SIZES = { open: [890, 626], side: [626, 890], closed: [466, 678] }; // opened like a book the inner screen is wide, with the fold down the middle // iPhone Duo: inner 1878x2670 px, outer 1398x2034 px, at 3x
 let pos = 'open';
 const dev = document.getElementById('device'), fr = document.getElementById('app'), stage = document.getElementById('stage');
 function fit() {
@@ -57,6 +57,7 @@ document.getElementById('b-closed').onclick = () => setPos('closed');
 document.getElementById('b-side').onclick = () => setPos('side');
 document.getElementById('b-reload').onclick = () => { fr.src = './?' + Date.now(); };
 window.addEventListener('resize', fit);
+fr.src = './?v=' + Date.now();
 fit();
 </script>
 </body>
