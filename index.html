@@ -185,6 +185,22 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   .big{font-size:44px}
   .meaning{font-size:20px}
 }
+/* Unfolded and held sideways: an open book that fits the screen, each page scrolls on its own */
+@media (min-width: 600px) and (orientation: landscape) {
+  html,body{height:100%;overflow:hidden}
+  body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  main{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:10px}
+  main>nav{grid-column:1}
+  main>.daily{grid-column:2;justify-content:flex-end}
+  .guide{padding:8px 12px}
+  .guide svg{width:46px;height:46px;flex-basis:46px}
+  main>section.panel{overflow-y:auto;overscroll-behavior:contain;padding-top:26px}
+  #view-learned::before,.peek{display:none}
+  .tape{top:4px}
+  main::after{content:"";position:absolute;left:50%;top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  .flip{min-height:170px}
+  .piles .pile{padding:6px}
+}
 /* Small or folded screens */
 @media (max-width: 360px) {
   body{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
@@ -1036,7 +1052,7 @@ const TOUR = [
 function setTour(s) { if (tour.done || s <= tour.step) return; tour.step = s; saveTour(); drawGuide(); }
 function endTour() { tour.done = true; saveTour(); drawGuide(); }
 function drawGuide() {
-  const g = $('guide'); if (tour.done) { g.hidden = true; return; }
+  const g = $('guide'); if (typeof fitPanels === 'function') requestAnimationFrame(fitPanels); if (tour.done) { g.hidden = true; return; }
   g.hidden = false; $('guide-text').textContent = TOUR[Math.min(tour.step, TOUR.length - 1)];
   if (!$('guide-buddy').firstChild) $('guide-buddy').innerHTML = BUDDIES.heart.svg;
 }
@@ -1056,6 +1072,14 @@ const EXTRA = ['match', 'ladder', 'guess', 'check-in'];
 function showExtras(on) { document.querySelectorAll('#modes .extra').forEach(b => { b.hidden = !on; }); $('more-toggle').textContent = on ? 'Fewer games' : 'More games'; }
 const START = { learned: () => drawJourney(), cards: nextCard, quiz: () => { startQuiz(); if (!$('quiz-body').hidden) setTour(5); }, match: newMatch, ladder: () => { if (lad < 0) nextLadder(); }, guess: nextGuess, 'check-in': drawCheckIn };
 const WIDE = window.matchMedia('(min-width: 600px)');
+const LAND = window.matchMedia('(min-width: 600px) and (orientation: landscape)');
+function fitPanels() {
+  const ps = document.querySelectorAll('main>section.panel'); let top = 0;
+  ps.forEach(p => { p.style.height = ''; });
+  if (!LAND.matches) { document.querySelector('main').style.removeProperty('--seam-top'); return; }
+  ps.forEach(p => { if (getComputedStyle(p).display === 'none') return; const r = p.getBoundingClientRect(); top = r.top + window.scrollY; p.style.height = Math.max(240, window.innerHeight - r.top - 12) + 'px'; });
+  const m = document.querySelector('main'); m.style.setProperty('--seam-top', (top - m.getBoundingClientRect().top - window.scrollY + 14) + 'px');
+}
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   if (WIDE.matches && mode === 'learned') mode = 'cards';
@@ -1064,12 +1088,14 @@ function show(mode) {
   $('filter-wrap').hidden = true;
   cheer('cheer-cards'); cheer('cheer-quiz');
   drawDaily(mode); drawJourney(); $('guide').hidden = tour.done || mode === 'learned';
+  requestAnimationFrame(fitPanels);
   START[mode]();
 }
 const current = () => (location.hash || '#cards').slice(1);
 $('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'more-toggle') { showExtras(b.textContent === 'More games'); return; } if (current() === b.dataset.mode) show(b.dataset.mode); else location.hash = b.dataset.mode; };
 window.addEventListener('hashchange', () => show(current()));
 try { WIDE.addEventListener('change', () => show(current())); } catch (e) { WIDE.addListener(() => show(current())); }
+window.addEventListener('resize', () => requestAnimationFrame(fitPanels));
 filterEl.onchange = () => show(current());
 $('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
 show(current());

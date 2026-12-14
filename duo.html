@@ -24,6 +24,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 <body>
 <div class="bar" role="group" aria-label="Phone position">
   <button id="b-open" aria-pressed="true">Unfolded</button>
+  <button id="b-side" aria-pressed="false">Unfolded sideways</button>
   <button id="b-closed" aria-pressed="false">Folded</button>
   <button id="b-reload">Reload app</button>
 </div>
@@ -32,13 +33,13 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
   <div class="device" id="device"><iframe id="app" title="Feeling Words app" src="./"></iframe><span class="hinge" id="hinge"></span></div>
 </div>
 <script>
-const SIZES = { open: [626, 890], closed: [466, 678] }; // iPhone Duo: inner 1878x2670 px, outer 1398x2034 px, at 3x
+const SIZES = { open: [626, 890], side: [890, 626], closed: [466, 678] }; // iPhone Duo: inner 1878x2670 px, outer 1398x2034 px, at 3x
 let pos = 'open';
 const dev = document.getElementById('device'), fr = document.getElementById('app'), stage = document.getElementById('stage');
 function fit() {
   const [w, h] = SIZES[pos];
   fr.style.width = w + 'px'; fr.style.height = h + 'px';
-  document.getElementById('hinge').hidden = pos !== 'open';
+  const hg = document.getElementById('hinge'); hg.hidden = pos === 'closed'; hg.style.cssText = pos === 'side' ? 'left:12px;right:12px;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.12) 10%,rgba(0,0,0,.12) 90%,transparent)' : '';
   const aw = stage.clientWidth - 8, ah = window.innerHeight - stage.getBoundingClientRect().top - 12;
   const s = Math.min(1, aw / (w + 24), ah / (h + 24));
   dev.style.transform = 'scale(' + s + ')';
@@ -48,10 +49,12 @@ function setPos(p) {
   pos = p;
   document.getElementById('b-open').setAttribute('aria-pressed', p === 'open');
   document.getElementById('b-closed').setAttribute('aria-pressed', p === 'closed');
+  document.getElementById('b-side').setAttribute('aria-pressed', p === 'side');
   fit();
 }
 document.getElementById('b-open').onclick = () => setPos('open');
 document.getElementById('b-closed').onclick = () => setPos('closed');
+document.getElementById('b-side').onclick = () => setPos('side');
 document.getElementById('b-reload').onclick = () => { fr.src = './?' + Date.now(); };
 window.addEventListener('resize', fit);
 fit();
