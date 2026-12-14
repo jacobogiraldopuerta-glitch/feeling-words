@@ -836,17 +836,50 @@ function drawDaily(mode) {
 const pool = () => { const v = filterEl.value; if (v === 'today' || v === 'started') { ensureToday(); const t = (v === 'today' ? daily.words : daily.seen).map(w => BYW.get(w)).filter(Boolean); return t.length ? t : ALL; } return v === 'all' ? ALL : GROUPS[+v].words; };
 
 const PET = ['baby', 'princess', 'pumpkin', 'monkey'];
+// Each message set has four levels, from gentle to warmest; the level follows how many words she has learned
 const CHEER = {
-  step: ['Nice one, {n}.', 'You are getting it, {n}.', 'Keep going, {n}. You are doing so well.', 'That is it, {n}.', 'Good girl. Keep going.'],
-  known: ['Good girl, {n}! "{w}" is in your Known pile.', 'That is my {n}. You know "{w}" now.', 'Look at you, {n}. Another word learned.', 'So proud of you, {n}. "{w}" is yours now.', 'Good girl! One more word you own.'],
-  again: ['No rush, {n}. It will come back around.', 'That is okay, {n}. We will see it again.', 'Take your time, {n}.'],
-  ready: ['Good girl, {n}! Every word for today is learned. Quiz time.', 'You did it, {n}. All of today is in your Known pile.'],
-  right: ['Good girl!', 'Yes, {n}!', 'That is right, {n}.', 'Smart girl, {n}.', 'Exactly, {n}.', 'You knew it, {n}.'],
-  wrong: ['That is okay, {n}. It will come back around.', 'So close, {n}. You will get it next time.', 'No worries, {n}. We will practise that one again.'],
-  perfect: ['Every single one right. That is my {n}. Good girl!', 'A perfect score, {n}. I am so proud of you.'],
-  pass: ['Good girl, {n}! You passed. I am so proud of you.', 'You passed, {n}. Look how far you have come.'],
-  miss: ['You showed up and tried, {n}, and that is what matters. We will get those next time.', 'Proud of you for doing this, {n}. Those words will come back tomorrow.']
+  known: [
+    ['Nice one, {n}. "{w}" is in your Known pile.', 'You learned "{w}", {n}.', 'One more word for you, {n}.'],
+    ['You know "{w}" now, {n}. You are getting so good at this.', 'Look at you, {n}. Another word you can use.', '"{w}" is yours now, {n}.'],
+    ['So proud of you, {n}. "{w}" is yours now.', 'That is my {n}. You can say exactly how you feel.', 'Another one, {n}. Your words keep growing.'],
+    ['Good girl, {n}. You can say what you feel better than ever.', 'Look how far you have come, {n}. "{w}" is yours.', 'I am so proud of you, {n}. You can put anything into words now.']],
+  ready: [
+    ['You did it, {n}! Every word for today is learned. Quiz time.'],
+    ['All 15 learned, {n}! You are so good at this. Quiz time.'],
+    ['Good girl, {n}! Every word for today is learned. Quiz time.'],
+    ['Good girl, {n}! Another whole day of words. I am so proud of you. Quiz time.']],
+  met: [
+    ['You met {b}! Every word for today is learned, {n}.'],
+    ['You met {b}, {n}! You learned every word today.'],
+    ['You met {b}! Good girl, {n}. Every word for today is learned.'],
+    ['You met {b}! Good girl, {n}. Look how many friends you have now.']],
+  right: [
+    ['Four in a row, {n}!', 'Nice streak, {n}.'],
+    ['Four in a row! Smart girl, {n}.', 'You are on a roll, {n}.'],
+    ['Smart girl, {n}. Four in a row.', 'You really know these, {n}.'],
+    ['Good girl, {n}! You barely miss anymore.', 'Four in a row, {n}. So proud of you.']],
+  wrong: [
+    ['That is okay, {n}. It will come back around.', 'No worries, {n}. We will practise that one again.'],
+    ['So close, {n}. You will get it next time.', 'That is okay, {n}. It will come back around.'],
+    ['No worries, {n}. Even the best miss one sometimes.', 'So close, {n}. You will get it next time.'],
+    ['Just one slip, {n}. You are still doing amazing.', 'That is okay, {n}. It will come back around.']],
+  perfect: [
+    ['Every single one right, {n}! Amazing.'],
+    ['A perfect score, {n}! You are so good at this.'],
+    ['Every single one right. That is my {n}. Good girl!'],
+    ['A perfect score, {n}. Good girl. I am so proud of you.']],
+  pass: [
+    ['You passed, {n}! Nice work.'],
+    ['You passed, {n}. Look how far you have come.'],
+    ['Good girl, {n}! You passed. I am so proud of you.'],
+    ['You passed again, {n}. Good girl. You can say so much now.']],
+  miss: [
+    ['You showed up and tried, {n}, and that is what matters. We will get those next time.'],
+    ['Proud of you for doing this, {n}. Those words will come back tomorrow.'],
+    ['You are still learning so much, {n}. Those words will come back tomorrow.'],
+    ['Look how far you have come, {n}. A few will come back tomorrow, and that is okay.']]
 };
+const TIER = () => { let n = 0; try { for (const w in streak) if (streak[w] >= 3) n++; } catch (e) {} return n >= 180 ? 3 : n >= 90 ? 2 : n >= 25 ? 1 : 0; };
 const FACE = (cx, cy, s) => `<circle cx="${cx - 7*s}" cy="${cy}" r="${2.6*s}" fill="#4a3a3e"/><circle cx="${cx + 7*s}" cy="${cy}" r="${2.6*s}" fill="#4a3a3e"/><circle cx="${cx - 7.6*s}" cy="${cy - 0.9*s}" r="${0.9*s}" fill="#fff"/><circle cx="${cx + 6.4*s}" cy="${cy - 0.9*s}" r="${0.9*s}" fill="#fff"/><ellipse cx="${cx - 12*s}" cy="${cy + 5*s}" rx="${3.4*s}" ry="${2.2*s}" fill="#e8a3b5" opacity=".75"/><ellipse cx="${cx + 12*s}" cy="${cy + 5*s}" rx="${3.4*s}" ry="${2.2*s}" fill="#e8a3b5" opacity=".75"/><path d="M${cx - 4*s} ${cy + 5*s} q${4*s} ${4*s} ${8*s} 0" stroke="#4a3a3e" stroke-width="${1.6*s}" fill="none" stroke-linecap="round"/>`;
 const BUDDIES = {
   heart: { name: 'Rosie', svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26c-6 9 4 20 22 31 18-11 28-22 22-31-4-7-14-8-22 1-8-9-18-8-22-1z" transform="translate(0,-6)" fill="#c4859a"/><path d="M14 27c-4 7 4 15 18 24 14-9 22-17 18-24-3-5-10-6-18 2-8-8-15-7-18-2z" transform="translate(0,-6)" fill="none" stroke="#f7efe8" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M8 34l-5 3M56 34l5 3" stroke="#c4859a" stroke-width="3.5" stroke-linecap="round"/>${FACE(32, 30, 1)}</svg>` },
@@ -892,7 +925,7 @@ function drawShelf() {
   $('prize-text').textContent = all ? 'You collected every sticker, princess! Your mystery Jellycat is waiting for you. Show this screen to claim it.' : 'Collect all ' + BKEYS.length + ' stickers to win a mystery Jellycat! ' + (BKEYS.length - friends.met.length) + ' to go.';
   $('prize').classList.toggle('won', all);
 }
-function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } const b = kind === 'met' && w ? w : pick(metList()), s = document.createElement('span'); s.textContent = kind === 'met' ? 'You met ' + b.name + '! Good girl, ' + pick(PET) + '. Every word for today is learned.' : pick(CHEER[kind]).replace('{n}', pick(PET)).replace('{w}', w || ''); el.textContent = ''; el.insertAdjacentHTML('beforeend', b.svg); el.appendChild(s); el.hidden = false; }
+function cheer(id, kind, w) { const el = $(id); if (!kind) { el.hidden = true; return; } const b = kind === 'met' && w ? w : pick(metList()), s = document.createElement('span'); const set = CHEER[kind]; s.textContent = pick(set[Math.min(TIER(), set.length - 1)]).replace('{n}', pick(PET)).replace('{w}', kind === 'met' ? '' : (w || '')).replace('{b}', b.name); el.textContent = ''; el.insertAdjacentHTML('beforeend', b.svg); el.appendChild(s); el.hidden = false; }
 document.querySelectorAll('[data-buddy]').forEach(n => n.insertAdjacentHTML('afterbegin', BUDDIES[n.dataset.buddy].svg));
 
 /* Cards */
