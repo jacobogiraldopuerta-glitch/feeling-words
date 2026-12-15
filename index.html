@@ -196,10 +196,13 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 /* Unfolded and held sideways: an open book that fits the screen, each page scrolls on its own */
 @media (min-width: 600px) and (min-height: 500px) and (orientation: landscape) {
   html,body{height:100%;overflow:hidden}
-  body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(16px + max(env(safe-area-inset-left), env(safe-area-inset-right)));padding-right:calc(16px + max(env(safe-area-inset-left), env(safe-area-inset-right)))}
-  main{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:10px}
+  body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+  main{max-width:none;grid-template-columns:var(--colL,minmax(0,1fr)) var(--colR,minmax(0,1fr));column-gap:28px;row-gap:10px}
   main>nav{grid-column:1}
-  main>.daily{grid-column:2;justify-content:flex-end}
+  main>.daily{grid-column:2;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+  main>section.panel{grid-column:1}
+  #view-learned{grid-column:2}
+  #view-learned .shelf{grid-template-columns:repeat(4,1fr)}
   .guide{padding:8px 12px}
   .guide svg{width:46px;height:46px;flex-basis:46px}
   .gbody p{font-size:15px}
@@ -212,7 +215,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   #view-learned{padding-top:42px}
   #view-learned::before,.peek{display:none}
   .tape{top:4px}
-  main::after{content:"";position:fixed;left:50%;top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  main::after{content:"";position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
   .flip{min-height:170px}
   .piles .pile{padding:6px}
 }
@@ -1174,9 +1177,24 @@ const LAND = window.matchMedia('(min-width: 600px) and (min-height: 500px) and (
 function fitPanels() {
   const ps = document.querySelectorAll('main>section.panel'); let top = 0;
   ps.forEach(p => { p.style.height = ''; });
-  if (!LAND.matches) { document.querySelector('main').style.removeProperty('--seam-top'); return; }
+  if (!LAND.matches) { const mm = document.querySelector('main'); ['--seam-top','--colL','--colR','--crease'].forEach(k => mm.style.removeProperty(k)); return; }
   ps.forEach(p => { if (getComputedStyle(p).display === 'none') return; const r = p.getBoundingClientRect(); top = r.top + window.scrollY; p.style.height = Math.max(240, window.innerHeight - r.top - 12) + 'px'; });
   const m = document.querySelector('main'); m.style.setProperty('--seam-top', (top - window.scrollY + 14) + 'px');
+  placeCrease(m);
+}
+/* Put the seam on the real fold. On the Duo the home-screen app's view stops before the status column,
+   so the middle of the screen is not the middle of the view: use the screen's middle instead. */
+function creaseX() {
+  const q = +(new URLSearchParams(location.search).get('duoscreen') || 0);
+  const w = window.innerWidth, long = q || Math.max(screen.width || 0, screen.height || 0), gap = long - w;
+  if (long >= 900 && long <= 1010 && gap > 30 && gap < 160) return long / 2;
+  return w / 2;
+}
+function placeCrease(m) {
+  const x = creaseX(), r = m.getBoundingClientRect(), g = 28;
+  const L = Math.round(x - r.left - g / 2), R = Math.round(r.right - x - g / 2);
+  if (L < 200 || R < 200) { m.style.removeProperty('--colL'); m.style.removeProperty('--colR'); m.style.removeProperty('--crease'); return; }
+  m.style.setProperty('--colL', L + 'px'); m.style.setProperty('--colR', R + 'px'); m.style.setProperty('--crease', x + 'px');
 }
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
