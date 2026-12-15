@@ -196,7 +196,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 /* Unfolded and held sideways: an open book that fits the screen, each page scrolls on its own */
 @media (min-width: 600px) and (orientation: landscape) {
   html,body{height:100%;overflow:hidden}
-  body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(16px + max(env(safe-area-inset-left), env(safe-area-inset-right)));padding-right:calc(16px + max(env(safe-area-inset-left), env(safe-area-inset-right)))}
   main{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:10px}
   main>nav{grid-column:1}
   main>.daily{grid-column:2;justify-content:flex-end}
