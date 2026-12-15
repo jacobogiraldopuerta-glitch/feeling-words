@@ -115,6 +115,8 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .pile span{font-size:13px;color:var(--muted)}
 .body{display:flex;flex-direction:column;gap:14px}
 .cheer{margin:0;padding:10px 16px 10px 10px;border-radius:18px;background:linear-gradient(145deg,var(--card1),var(--card2));color:var(--accent);font-weight:700;font-size:17px;display:flex;align-items:center;gap:12px}
+.cheer{flex:0 0 auto}
+.cheer[hidden]{display:none!important}
 .cheer svg{width:54px;height:54px;flex:0 0 54px;animation:bob .5s ease-out}
 @keyframes bob{0%{transform:translateY(8px) scale(.85);opacity:0}100%{transform:none;opacity:1}}
 .buddy-note{display:flex;align-items:center;gap:14px}
@@ -220,7 +222,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   .tape{top:4px}
   html,body{overscroll-behavior:none}
   #seam-grab{display:block;position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:26px;margin-left:-13px;z-index:4;touch-action:none;cursor:ew-resize}
-  main::after{content:"";position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  main::after{content:"";position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:12px;margin-left:-1px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
   .flip{min-height:170px}
   .piles .pile{padding:6px}
 }
@@ -1231,7 +1233,7 @@ filterEl.onchange = () => show(current());
 $('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
 show(current());
 /* Pick up new versions by itself: the phone keeps an old copy of the page, so check a tiny version file */
-const BUILD = '1797302848';
+const BUILD = '1797303523';
 function checkUpdate() {
   if (BUILD.indexOf('__') === 0 || !window.fetch) return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
