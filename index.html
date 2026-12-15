@@ -1215,6 +1215,20 @@ window.addEventListener('resize', () => requestAnimationFrame(fitPanels));
 filterEl.onchange = () => show(current());
 $('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
 show(current());
+/* Pick up new versions by itself: the phone keeps an old copy of the page, so check a tiny version file */
+const BUILD = '1797302287';
+function checkUpdate() {
+  if (BUILD.indexOf('__') === 0 || !window.fetch) return;
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+    v = (v || '').trim(); if (!v || v === BUILD) return;
+    let tried = ''; try { tried = sessionStorage.getItem('fw-upd') || ''; } catch (e) {}
+    if (tried === v) return;
+    try { sessionStorage.setItem('fw-upd', v); } catch (e) {}
+    location.replace('./?v=' + encodeURIComponent(v) + location.hash);
+  }).catch(() => {});
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 checkDuo();
 </script>
 </body>
