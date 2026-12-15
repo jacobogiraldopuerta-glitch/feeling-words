@@ -212,7 +212,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   #view-learned{padding-top:42px}
   #view-learned::before,.peek{display:none}
   .tape{top:4px}
-  main::after{content:"";position:absolute;left:50%;top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
+  main::after{content:"";position:fixed;left:50%;top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
   .flip{min-height:170px}
   .piles .pile{padding:6px}
 }
@@ -1176,7 +1176,7 @@ function fitPanels() {
   ps.forEach(p => { p.style.height = ''; });
   if (!LAND.matches) { document.querySelector('main').style.removeProperty('--seam-top'); return; }
   ps.forEach(p => { if (getComputedStyle(p).display === 'none') return; const r = p.getBoundingClientRect(); top = r.top + window.scrollY; p.style.height = Math.max(240, window.innerHeight - r.top - 12) + 'px'; });
-  const m = document.querySelector('main'); m.style.setProperty('--seam-top', (top - m.getBoundingClientRect().top - window.scrollY + 14) + 'px');
+  const m = document.querySelector('main'); m.style.setProperty('--seam-top', (top - window.scrollY + 14) + 'px');
 }
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
