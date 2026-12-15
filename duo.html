@@ -42,8 +42,8 @@ function fit() {
   const [w, h] = SIZES[pos];
   const col = document.getElementById('col'), cw = pos === 'open' ? 85 : 0; col.hidden = !cw; col.style.display = cw ? '' : 'none'; col.style.height = h + 'px';
   fr.style.width = (w - cw) + 'px'; fr.style.height = h + 'px'; fr.style.borderRadius = cw ? '32px 0 0 32px' : '32px';
-  const want = cw ? 'duoscreen=' + w : ''; if (fr.dataset.q !== want) { fr.dataset.q = want; fr.src = './?v=' + Date.now() + (want ? '&' + want : ''); }
-  const hg = document.getElementById('hinge'); hg.hidden = pos === 'closed'; hg.style.cssText = pos === 'side' ? 'left:12px;right:12px;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.12) 10%,rgba(0,0,0,.12) 90%,transparent)' : '';
+  const want = cw ? 'duo=1' : ''; if (fr.dataset.q !== want) { fr.dataset.q = want; fr.src = './?v=' + Date.now() + (want ? '&' + want : ''); }
+  const hg = document.getElementById('hinge'); hg.hidden = pos === 'closed'; hg.style.cssText = pos === 'side' ? 'left:12px;right:12px;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.12) 10%,rgba(0,0,0,.12) 90%,transparent)' : pos === 'open' ? 'left:526px' : '';
   const aw = stage.clientWidth - 8, ah = window.innerHeight - stage.getBoundingClientRect().top - 12;
   const s = Math.min(1, aw / (w + 24), ah / (h + 24));
   dev.style.transform = 'scale(' + s + ')';

@@ -127,6 +127,7 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
 .flip::before{display:none;content:"";position:absolute;top:14px;right:18px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--accent2),var(--accent) 70%);box-shadow:0 0 0 3px var(--card1),0 0 0 4px var(--line)}
 .btn.primary,.modes button[aria-pressed="true"]{box-shadow:0 4px 12px var(--glow),inset 0 0 0 1.5px rgba(255,255,255,.35)}
 .friends{display:flex;flex-direction:column;gap:8px;border-top:1.5px dashed var(--line);padding-top:12px}
+#seam-grab{display:none}
 .shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .slot{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);min-width:0}
 .slot svg{width:42px;height:42px}
@@ -199,7 +200,9 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   body{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
   main{max-width:none;grid-template-columns:var(--colL,minmax(0,1fr)) var(--colR,minmax(0,1fr));column-gap:28px;row-gap:10px}
   main>nav{grid-column:1}
-  main>.daily{grid-column:2;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+  main>.daily{grid-column:2;justify-content:flex-end;flex-wrap:nowrap;gap:8px;align-items:center}
+  main>.daily>*{flex:0 1 auto;font-size:13px;margin:0}
+  main>.daily .btn,main>.daily button{flex:0 0 auto;padding:9px 13px;font-size:14px;white-space:nowrap}
   main>section.panel{grid-column:1}
   #view-learned{grid-column:2}
   #view-learned .shelf{grid-template-columns:repeat(4,1fr)}
@@ -215,6 +218,8 @@ select,input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line
   #view-learned{padding-top:42px}
   #view-learned::before,.peek{display:none}
   .tape{top:4px}
+  html,body{overscroll-behavior:none}
+  #seam-grab{display:block;position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:26px;margin-left:-13px;z-index:4;touch-action:none;cursor:ew-resize}
   main::after{content:"";position:fixed;left:var(--crease,50%);top:var(--seam-top,0);bottom:0;width:12px;margin-left:-6px;z-index:3;border-left:2px dashed var(--accent2);background:radial-gradient(circle,var(--accent2) 2.5px,transparent 3px) -6px 8px/12px 40px repeat-y;opacity:.6;pointer-events:none}
   .flip{min-height:170px}
   .piles .pile{padding:6px}
@@ -1185,17 +1190,27 @@ function fitPanels() {
 /* Put the seam on the real fold. On the Duo the home-screen app's view stops before the status column,
    so the middle of the screen is not the middle of the view: use the screen's middle instead. */
 function creaseX() {
-  const q = +(new URLSearchParams(location.search).get('duoscreen') || 0);
-  const w = window.innerWidth, long = q || Math.max(screen.width || 0, screen.height || 0), gap = long - w;
-  if (long >= 900 && long <= 1010 && gap > 30 && gap < 160) return long / 2;
+  const w = window.innerWidth, h = window.innerHeight;
+  try { const sv = JSON.parse(localStorage.getItem('fw-crease') || 'null'); if (sv && Math.abs(sv.w - w) < 12 && sv.x > w * .3 && sv.x < w * .75) return sv.x; } catch (e) {}
+  /* iPhone Duo open the wide way: the fold sits right of the view's middle (measured on a real one) */
+  if (w >= 835 && w <= 960 && h >= 540 && h <= 700) return 514;
   return w / 2;
 }
 function placeCrease(m) {
   const x = creaseX(), r = m.getBoundingClientRect(), g = 28;
   const L = Math.round(x - r.left - g / 2), R = Math.round(r.right - x - g / 2);
   if (L < 200 || R < 200) { m.style.removeProperty('--colL'); m.style.removeProperty('--colR'); m.style.removeProperty('--crease'); return; }
-  m.style.setProperty('--colL', L + 'px'); m.style.setProperty('--colR', R + 'px'); m.style.setProperty('--crease', x + 'px');
+  m.style.setProperty('--colL', L + 'px'); m.style.setProperty('--colR', R + 'px'); m.style.setProperty('--crease', x + 'px'); const gr = document.getElementById('seam-grab'); if (gr) { gr.style.setProperty('--crease', x + 'px'); gr.style.setProperty('--seam-top', m.style.getPropertyValue('--seam-top')); }
 }
+/* She can drag the dotted line onto the fold; it is remembered on this phone */
+(function () {
+  const gr = document.createElement('div'); gr.id = 'seam-grab'; gr.setAttribute('aria-hidden', 'true'); document.body.appendChild(gr);
+  let on = false;
+  const set = (x, save) => { const w = window.innerWidth; x = Math.max(w * .35, Math.min(w * .7, x)); try { localStorage.setItem('fw-crease', JSON.stringify({ w: w, x: Math.round(x) })); } catch (e) {} fitPanels(); };
+  gr.addEventListener('pointerdown', e => { on = true; try { gr.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+  gr.addEventListener('pointermove', e => { if (on) set(e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(k => gr.addEventListener(k, () => { on = false; }));
+})();
 function show(mode) {
   if (!MODES.includes(mode)) mode = 'cards';
   if (WIDE.matches && mode === 'learned') mode = 'cards';
@@ -1216,7 +1231,7 @@ filterEl.onchange = () => show(current());
 $('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
 show(current());
 /* Pick up new versions by itself: the phone keeps an old copy of the page, so check a tiny version file */
-const BUILD = '1797302287';
+const BUILD = '1797302848';
 function checkUpdate() {
   if (BUILD.indexOf('__') === 0 || !window.fetch) return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
