@@ -979,7 +979,7 @@ function drawCard() {
   const ready = filterEl.value === 'today' && todayLearned(); $('card-quiz-row').hidden = !ready;
   $('card-status').textContent = ready ? 'All of today\'s words are in your Known pile. The quiz is ready.' : lvl(card) >= 3 ? 'This word is in your Known pile.' : lvl(card) > 0 ? 'This word is in your Maybe pile: ' + lvl(card) + ' of 3 toward Known.' : 'This word is in your Learning pile.';
 }
-function nextCard() { const p = pool(); const b = [p.filter(x => lvl(x) === 0), p.filter(x => lvl(x) > 0 && lvl(x) < 3), p.filter(x => lvl(x) >= 3)]; const r = Math.random(); let src = r < 0.6 ? b[0] : r < 0.9 ? b[1] : b[2]; if (!src.length || (src.length === 1 && src[0] === card)) src = p; card = pick(src, card); flipped = false; drawCard(); }
+function nextCard() { const p = pool(), un = p.filter(x => lvl(x) < 3); const b = [un.filter(x => lvl(x) === 0), un.filter(x => lvl(x) === 1), un.filter(x => lvl(x) === 2)].filter(g => g.length); let src = p; if (un.length) { /* never spend a tap on a word that is already Known while others are waiting; words closest to Known come up a little more */ const wts = b.map(g => lvl(g[0]) === 2 ? 3 : lvl(g[0]) === 1 ? 2 : 2); let r = Math.random() * wts.reduce((x, y) => x + y, 0), i = 0; while (i < b.length - 1 && (r -= wts[i]) > 0) i++; src = b[i]; if (src.length === 1 && src[0] === card && un.length > 1) src = un; } card = pick(src, card); flipped = false; drawCard(); }
 $('card').onclick = () => { flipped = !flipped; drawCard(); if (flipped) setTour(1); };
 $('card-known').onclick = () => { const c = card, before = lvl(c), wasReady = filterEl.value === 'today' && todayLearned(); streak[c.w] = Math.min(3, before + 1); saveKnown(); nextCard(); setTour(2); tourCheck(); drawJourney(); const ready = filterEl.value === 'today' && todayLearned(); const nb = null; if (ready && !wasReady) setTimeout(() => { location.hash = 'quiz'; if (current() === 'quiz') show('quiz'); }, 1200); const nowKnown = before < 3 && lvl(c) >= 3; if (nowKnown) knownTaps++; cheer('cheer-cards', nb ? 'met' : ready && !wasReady ? 'ready' : nowKnown && (knownTaps === 1 || knownTaps % 5 === 0) ? 'known' : null, nb || c.w); };
 $('card-quiz').onclick = () => { location.hash = 'quiz'; };
@@ -1233,7 +1233,7 @@ filterEl.onchange = () => show(current());
 $('daily-more').onclick = () => { ensureToday(); const carry = backlog(daily.words).slice(0, 15); const add = pickNew(15 - carry.length, daily.day); daily.words = daily.words.concat(carry, add); daily.seen = daily.seen.concat(add); saveDaily(); show(current()); };
 show(current());
 /* Pick up new versions by itself: the phone keeps an old copy of the page, so check a tiny version file */
-const BUILD = '1797303523';
+const BUILD = '1797473258';
 function checkUpdate() {
   if (BUILD.indexOf('__') === 0 || !window.fetch) return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
